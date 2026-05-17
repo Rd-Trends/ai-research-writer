@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { signIn } from "@/lib/auth-client"
+import { DEV_USER } from "@/lib/dev-credentials"
+import { isDev } from "@/lib/env"
 import { toast } from "sonner"
 
 export const Route = createFileRoute("/(auth)/login")({
@@ -34,8 +36,8 @@ function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter()
   const form = useForm({
     defaultValues: {
-      email: "",
-      password: "",
+      email: isDev() ? DEV_USER.email : "",
+      password: isDev() ? DEV_USER.password : "",
     },
     validators: {
       onChange: loginSchema,
@@ -58,7 +60,11 @@ function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
       <Card>
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Welcome back</CardTitle>
-          <CardDescription>Login to your account</CardDescription>
+          <CardDescription>
+            {isDev()
+              ? "Development mode — credentials are pre-filled. Click Login to continue."
+              : "Login to your account"}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form
