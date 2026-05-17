@@ -4,12 +4,26 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
-interface AgentPanelProps {
-  activeChapterTitle: string
+interface AgentChatPanelProps {
+  contextLabel: string
+  inputPlaceholder?: string
+  onSend?: (message: string) => void
 }
 
-export function AgentPanel({ activeChapterTitle }: AgentPanelProps) {
+export function AgentChatPanel({
+  contextLabel,
+  inputPlaceholder,
+  onSend,
+}: AgentChatPanelProps) {
   const [message, setMessage] = useState("")
+  const placeholder = inputPlaceholder ?? `Ask about ${contextLabel}…`
+
+  function handleSend() {
+    const trimmed = message.trim()
+    if (!trimmed) return
+    onSend?.(trimmed)
+    setMessage("")
+  }
 
   return (
     <aside className="flex h-full w-full flex-col border-l border-border bg-muted/20">
@@ -41,7 +55,7 @@ export function AgentPanel({ activeChapterTitle }: AgentPanelProps) {
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   Chat with your research assistant about{" "}
                   <span className="font-medium text-foreground">
-                    {activeChapterTitle}
+                    {contextLabel}
                   </span>
                   . Responses will be grounded in your uploaded sources once
                   connected.
@@ -53,14 +67,14 @@ export function AgentPanel({ activeChapterTitle }: AgentPanelProps) {
               <Textarea
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder={`Ask about ${activeChapterTitle}…`}
+                placeholder={placeholder}
                 className="min-h-24 resize-none"
               />
               <Button
                 type="button"
                 className="mt-2 w-full"
                 disabled={!message.trim()}
-                onClick={() => setMessage("")}
+                onClick={handleSend}
               >
                 <Send className="size-3.5" />
                 Send message

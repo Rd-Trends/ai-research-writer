@@ -60,10 +60,8 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
 
   const dashboardStaticData = [...matches]
     .reverse()
-    .find((match) => {
-      const data = match.staticData as DashboardStaticData | undefined
-      return data?.dashboardTitle ?? data?.contentVariant
-    })?.staticData as DashboardStaticData | undefined
+    .map((match) => match.staticData as DashboardStaticData | undefined)
+    .find((data) => data?.dashboardTitle ?? data?.contentVariant)
 
   const dashboardTitle =
     dashboardStaticData?.dashboardTitle ?? "Dashboard overview"

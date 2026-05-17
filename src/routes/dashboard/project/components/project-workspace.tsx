@@ -1,7 +1,7 @@
+import { DocumentEditor } from "@/components/editor/document-editor"
 import { useProjectWorkspace } from "../hooks/use-project-workspace"
-import { AgentPanel } from "./agent-panel"
 import { ChapterSidebar } from "./chapter-sidebar"
-import { DocumentEditor } from "./document-editor"
+import { ProjectAgentPanel } from "./project-agent-panel"
 
 export function ProjectWorkspace() {
   const {
@@ -27,14 +27,14 @@ export function ProjectWorkspace() {
 
         <DocumentEditor
           key={activeChapterId}
-          chapterId={activeChapterId}
-          chapterTitle={activeChapter.title}
+          documentId={activeChapterId}
+          title={activeChapter.title}
           content={activeChapter.content}
           onUpdate={(html) => updateChapterContent(activeChapterId, html)}
         />
 
         <div className="hidden min-h-0 lg:flex">
-          <AgentPanel activeChapterTitle={activeChapter.title} />
+          <ProjectAgentPanel activeChapterTitle={activeChapter.title} />
         </div>
       </div>
     </div>

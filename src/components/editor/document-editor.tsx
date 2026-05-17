@@ -12,25 +12,25 @@ import {
 import { Button } from "@/components/ui/button"
 
 interface DocumentEditorProps {
-  chapterId: string
-  chapterTitle: string
+  documentId: string
+  title: string
   content: string
   onUpdate: (html: string) => void
+  placeholder?: string
 }
 
 export function DocumentEditor({
-  chapterId,
-  chapterTitle,
+  documentId,
+  title,
   content,
   onUpdate,
+  placeholder = "Start writing…",
 }: DocumentEditorProps) {
   const editor = useEditor(
     {
       extensions: [
         StarterKit,
-        Placeholder.configure({
-          placeholder: "Start writing…",
-        }),
+        Placeholder.configure({ placeholder }),
       ],
       content,
       immediatelyRender: false,
@@ -44,7 +44,7 @@ export function DocumentEditor({
         },
       },
     },
-    [chapterId]
+    [documentId]
   )
 
   if (!editor) {
@@ -62,7 +62,7 @@ export function DocumentEditor({
           <p className="text-[0.65rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
             Editor
           </p>
-          <p className="truncate text-sm font-medium">{chapterTitle}</p>
+          <p className="truncate text-sm font-medium">{title}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
