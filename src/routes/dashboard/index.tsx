@@ -11,6 +11,11 @@ import {
 import { useSession } from "@/lib/auth-client"
 
 export const Route = createFileRoute("/dashboard/")({
+  staticData: {
+    dashboardTitle: "Dashboard overview",
+    dashboardSubtitle: "Research workspace",
+    contentVariant: "default" as const,
+  },
   component: DashboardPage,
 })
 

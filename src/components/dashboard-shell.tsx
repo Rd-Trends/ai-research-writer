@@ -1,8 +1,9 @@
-import { Link, useRouter } from "@tanstack/react-router"
+import { Link, useMatches, useRouter } from "@tanstack/react-router"
 import {
   BookOpenText,
   Bot,
   FileText,
+  FolderKanban,
   LayoutDashboard,
   LogOut,
   Search,
@@ -42,13 +43,33 @@ type DashboardShellProps = {
   user: DashboardUser
 }
 
+type DashboardStaticData = {
+  dashboardTitle?: string
+  dashboardSubtitle?: string
+  contentVariant?: "default" | "flush"
+}
+
 const sidebarLinkClassName =
   "flex h-8 items-center gap-2 overflow-hidden rounded-[calc(var(--radius-sm)+2px)] px-2 text-xs text-sidebar-foreground outline-hidden transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring [&>svg]:size-4 [&>svg]:shrink-0"
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
   const router = useRouter()
+  const matches = useMatches()
   const { data: session } = useSession()
   const currentUser = session?.user ?? user
+
+  const dashboardStaticData = [...matches]
+    .reverse()
+    .find((match) => {
+      const data = match.staticData as DashboardStaticData | undefined
+      return data?.dashboardTitle ?? data?.contentVariant
+    })?.staticData as DashboardStaticData | undefined
+
+  const dashboardTitle =
+    dashboardStaticData?.dashboardTitle ?? "Dashboard overview"
+  const dashboardSubtitle =
+    dashboardStaticData?.dashboardSubtitle ?? "Research workspace"
+  const isFlushLayout = dashboardStaticData?.contentVariant === "flush"
 
   async function handleSignOut() {
     await signOut()
@@ -97,6 +118,23 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                     <LayoutDashboard />
                     <span className="truncate group-data-[collapsible=icon]:hidden">
                       Overview
+                    </span>
+                  </Link>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <Link
+                    to="/dashboard/project"
+                    activeProps={{
+                      className: cn(
+                        sidebarLinkClassName,
+                        "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                      ),
+                    }}
+                    className={sidebarLinkClassName}
+                  >
+                    <FolderKanban />
+                    <span className="truncate group-data-[collapsible=icon]:hidden">
+                      Project
                     </span>
                   </Link>
                 </SidebarMenuItem>
@@ -169,9 +207,12 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
                   Private
                 </Badge>
               </div>
-              <p className="truncate text-sm font-semibold">
-                Dashboard overview
-              </p>
+              <p className="truncate text-sm font-semibold">{dashboardTitle}</p>
+              {!isFlushLayout && (
+                <p className="truncate text-xs text-muted-foreground">
+                  {dashboardSubtitle}
+                </p>
+              )}
             </div>
 
             <div className="relative hidden w-full max-w-xs items-center md:flex">
@@ -190,7 +231,16 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
           </div>
         </header>
 
-        <div className="flex flex-1 flex-col px-4 py-6 sm:px-6">{children}</div>
+        <div
+          className={cn(
+            "flex min-h-0 flex-1 flex-col",
+            isFlushLayout
+              ? "h-[calc(100svh-4rem)] overflow-hidden"
+              : "px-4 py-6 sm:px-6"
+          )}
+        >
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   )

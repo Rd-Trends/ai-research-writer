@@ -131,3 +131,34 @@
     @apply font-sans;
     }
 }
+
+@layer components {
+  .prose-editor {
+    @apply text-sm leading-relaxed text-foreground;
+  }
+
+  .prose-editor p {
+    @apply mb-3;
+  }
+
+  .prose-editor h2 {
+    @apply mt-6 mb-3 text-lg font-semibold;
+  }
+
+  .prose-editor h3 {
+    @apply mt-4 mb-2 text-base font-semibold;
+  }
+
+  .prose-editor ul {
+    @apply mb-3 list-disc pl-6;
+  }
+
+  .prose-editor ol {
+    @apply mb-3 list-decimal pl-6;
+  }
+
+  .prose-editor p.is-editor-empty:first-child::before {
+    @apply pointer-events-none float-left h-0 text-muted-foreground;
+    content: attr(data-placeholder);
+  }
+}
