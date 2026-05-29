@@ -1,0 +1,108 @@
+{
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/.hg",
+    "**/.svn",
+    "**/.jj",
+    "**/CVS",
+    "**/.DS_Store",
+    "**/Thumbs.db",
+    "**/.classpath",
+    "**/.settings",
+    "**/routeTree.gen.ts",
+  ],
+  "code_actions_on_format": {
+    "source.organizeImports.biome": true,
+    "source.fixAll.biome": true
+  },
+  "lsp": {
+    "biome": {
+      "settings": {
+        "require_config_file": true,
+      },
+    },
+    "tailwindcss-language-server": {
+      "settings": {
+        "classFunctions": [
+          "cva",
+          "cx",
+          "cn"
+        ],
+        "experimental": {
+          "classRegex": [
+            "[cls|className]\\s\\:\\=\\s\"([^\"]*)"
+          ],
+        },
+      },
+    },
+  },
+  "languages": {
+    "CSS": {
+      "language_servers": [
+        "tailwindcss-intellisense-css",
+        "!vscode-css-language-server"
+      ],
+      "format_on_save": "on",
+      "formatter": {
+        "language_server": {
+          "name": "biome",
+        },
+      },
+      "hard_tabs": true,
+    },
+    "JSON": {
+      "format_on_save": "on",
+      "formatter": {
+        "language_server": {
+          "name": "biome",
+        },
+      },
+      "hard_tabs": true,
+    },
+    "JSONC": {
+      "format_on_save": "on",
+      "formatter": {
+        "language_server": {
+          "name": "biome",
+        },
+      },
+      "hard_tabs": true,
+    },
+    "JavaScript": {
+      "code_actions_on_format": {
+        "source.organizeImports.biome": true,
+      },
+      "format_on_save": "on",
+      "formatter": {
+        "language_server": {
+          "name": "biome",
+        },
+      },
+      "hard_tabs": true,
+    },
+    "TypeScript": {
+      "code_actions_on_format": {
+        "source.organizeImports.biome": true,
+      },
+      "format_on_save": "on",
+      "formatter": {
+        "language_server": {
+          "name": "biome",
+        },
+      },
+      "hard_tabs": true,
+    },
+    "TSX": {
+      "code_actions_on_format": {
+        "source.organizeImports.biome": true,
+      },
+      "format_on_save": "on",
+      "formatter": {
+        "language_server": {
+          "name": "biome",
+        },
+      },
+      "hard_tabs": true,
+    },
+  },
+}

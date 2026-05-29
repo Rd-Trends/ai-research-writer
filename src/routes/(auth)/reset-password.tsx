@@ -1,7 +1,7 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import { useForm } from "@tanstack/react-form"
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
+import { toast } from "sonner"
 import { z } from "zod"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { resetPassword } from "@/lib/auth-client"
-import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/(auth)/reset-password")({
   validateSearch: (search: Record<string, unknown>) => ({

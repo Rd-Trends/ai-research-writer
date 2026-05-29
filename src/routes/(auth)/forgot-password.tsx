@@ -1,8 +1,8 @@
+import { useForm } from "@tanstack/react-form"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { useForm } from "@tanstack/react-form"
+import { toast } from "sonner"
 import { z } from "zod"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { requestPasswordReset } from "@/lib/auth-client"
-import { toast } from "sonner"
+import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/(auth)/forgot-password")({
   component: ForgotPasswordForm,

@@ -1,18 +1,16 @@
-import { Link, useRouter } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import {
-  BookOpenText,
-  Bot,
+  BookOpen,
   FileText,
+  FlaskConical,
+  FolderOpen,
+  HelpCircle,
   LayoutDashboard,
-  LogOut,
   Search,
+  Settings,
   Sparkles,
 } from "lucide-react"
 import type { ReactNode } from "react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
   SidebarContent,
@@ -26,10 +24,9 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarRail,
-  SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { useSession } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
-import { signOut, useSession } from "@/lib/auth-client"
 
 type DashboardUser = {
   email: string
@@ -42,111 +39,177 @@ type DashboardShellProps = {
   user: DashboardUser
 }
 
-const sidebarLinkClassName =
-  "flex h-8 items-center gap-2 overflow-hidden rounded-[calc(var(--radius-sm)+2px)] px-2 text-xs text-sidebar-foreground outline-hidden transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring [&>svg]:size-4 [&>svg]:shrink-0"
+const navLinkClass =
+  "flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground [&>svg]:size-4 [&>svg]:shrink-0"
+
+const navLinkActiveClass =
+  "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+
+const workspaceLinks = [
+  {
+    to: "/dashboard" as const,
+    label: "Overview",
+    icon: LayoutDashboard,
+    exact: true,
+  },
+  {
+    to: "/dashboard/playground" as const,
+    label: "Playground",
+    icon: FlaskConical,
+    exact: false,
+  },
+  {
+    to: "/dashboard/projects" as const,
+    label: "Projects",
+    icon: FolderOpen,
+    exact: false,
+  },
+]
+
+const researchLinks = [
+  {
+    to: "/dashboard" as const,
+    label: "Research Briefs",
+    icon: BookOpen,
+    exact: false,
+  },
+  {
+    to: "/dashboard" as const,
+    label: "Sources",
+    icon: FileText,
+    exact: false,
+  },
+]
+
+const bottomLinks = [
+  { to: "/dashboard" as const, label: "Settings", icon: Settings },
+  { to: "/dashboard" as const, label: "Get Help", icon: HelpCircle },
+  { to: "/dashboard" as const, label: "Search", icon: Search },
+]
+
+function UserInitials({
+  name,
+  email,
+}: {
+  name?: string | null
+  email: string
+}) {
+  const initials = name
+    ? name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : email.slice(0, 2).toUpperCase()
+  return (
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
+      {initials}
+    </div>
+  )
+}
 
 export function DashboardShell({ children, user }: DashboardShellProps) {
-  const router = useRouter()
   const { data: session } = useSession()
   const currentUser = session?.user ?? user
 
-  async function handleSignOut() {
-    await signOut()
-    await router.navigate({ to: "/login" })
-  }
-
   return (
-    <SidebarProvider>
+    <SidebarProvider className="h-svh overflow-hidden">
       <Sidebar collapsible="icon" variant="inset">
+        {/* Brand */}
         <SidebarHeader className="px-3 py-4">
           <Link
             to="/dashboard"
-            className="flex items-center gap-3 rounded-xl border border-sidebar-border/70 bg-sidebar-accent/40 px-3 py-3"
+            className="flex items-center gap-2.5 py-1 group-data-[collapsible=icon]:justify-center"
           >
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
-              <Sparkles className="size-4" />
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+              <Sparkles className="size-3.5" />
             </div>
-            <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-              <p className="truncate text-sm font-semibold">
-                AI Research Writer
-              </p>
-              <p className="truncate text-[0.7rem] text-sidebar-foreground/70">
-                Research cockpit
-              </p>
-            </div>
+            <span className="text-sm font-semibold group-data-[collapsible=icon]:hidden">
+              AI Research Writer
+            </span>
           </Link>
         </SidebarHeader>
 
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+        <SidebarContent className="px-2">
+          {/* Workspace nav */}
+          <SidebarGroup className="py-1">
             <SidebarGroupContent>
               <SidebarMenu>
-                <SidebarMenuItem>
-                  <Link
-                    to="/dashboard"
-                    activeOptions={{ exact: true }}
-                    activeProps={{
-                      className: cn(
-                        sidebarLinkClassName,
-                        "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-                      ),
-                    }}
-                    className={sidebarLinkClassName}
-                  >
-                    <LayoutDashboard />
-                    <span className="truncate group-data-[collapsible=icon]:hidden">
-                      Overview
-                    </span>
-                  </Link>
-                </SidebarMenuItem>
+                {workspaceLinks.map(({ to, label, icon: Icon, exact }) => (
+                  <SidebarMenuItem key={label}>
+                    <Link
+                      to={to}
+                      activeOptions={{ exact }}
+                      activeProps={{
+                        className: cn(navLinkClass, navLinkActiveClass),
+                      }}
+                      className={navLinkClass}
+                    >
+                      <Icon />
+                      <span className="truncate group-data-[collapsible=icon]:hidden">
+                        {label}
+                      </span>
+                    </Link>
+                  </SidebarMenuItem>
+                ))}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
 
-          <SidebarGroup>
-            <SidebarGroupLabel>Focus</SidebarGroupLabel>
+          {/* Research nav */}
+          <SidebarGroup className="py-1">
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+              Research
+            </SidebarGroupLabel>
             <SidebarGroupContent>
-              <div className="space-y-3 px-2 py-1 group-data-[collapsible=icon]:hidden">
-                <div className="rounded-xl border border-sidebar-border/70 bg-sidebar px-3 py-3">
-                  <div className="mb-2 flex items-center gap-2">
-                    <BookOpenText className="size-4 text-sidebar-foreground/70" />
-                    <p className="text-xs font-medium">Research briefs</p>
-                  </div>
-                  <p className="text-[0.72rem] leading-5 text-sidebar-foreground/70">
-                    Capture questions, attach sources, and turn them into
-                    structured writing tasks.
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-dashed border-sidebar-border bg-sidebar-accent/30 px-3 py-3">
-                  <div className="mb-2 flex items-center gap-2">
-                    <Bot className="size-4 text-sidebar-foreground/70" />
-                    <p className="text-xs font-medium">Automation status</p>
-                  </div>
-                  <p className="text-[0.72rem] leading-5 text-sidebar-foreground/70">
-                    Dashboard shell is ready. Connect generation flows next.
-                  </p>
-                </div>
-              </div>
+              <SidebarMenu>
+                {researchLinks.map(({ label, icon: Icon }) => (
+                  <SidebarMenuItem key={label}>
+                    <span
+                      className={cn(navLinkClass, "cursor-default opacity-40")}
+                      title="Coming soon"
+                    >
+                      <Icon />
+                      <span className="truncate group-data-[collapsible=icon]:hidden">
+                        {label}
+                      </span>
+                    </span>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
 
-        <SidebarFooter className="px-3 py-3">
-          <div className="rounded-xl border border-sidebar-border/70 bg-sidebar px-3 py-3">
-            <div className="flex items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
-                <FileText className="size-4" />
-              </div>
-              <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="truncate text-xs font-medium">
-                  {currentUser.name ?? "Workspace owner"}
-                </p>
-                <p className="truncate text-[0.72rem] text-sidebar-foreground/70">
-                  {currentUser.email}
-                </p>
-              </div>
+        {/* Bottom links + user */}
+        <SidebarFooter className="px-2 py-2">
+          <SidebarMenu>
+            {bottomLinks.map(({ label, icon: Icon }) => (
+              <SidebarMenuItem key={label}>
+                <span
+                  className={cn(navLinkClass, "cursor-default opacity-40")}
+                  title="Coming soon"
+                >
+                  <Icon />
+                  <span className="truncate group-data-[collapsible=icon]:hidden">
+                    {label}
+                  </span>
+                </span>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+
+          {/* User row */}
+          <div className="mt-1 flex items-center gap-2.5 rounded-md px-2 py-2 group-data-[collapsible=icon]:justify-center">
+            <UserInitials name={currentUser.name} email={currentUser.email} />
+            <div className="min-w-0 group-data-[collapsible=icon]:hidden">
+              <p className="truncate text-xs font-medium text-sidebar-foreground">
+                {currentUser.name ?? "Workspace owner"}
+              </p>
+              <p className="truncate text-[0.7rem] text-sidebar-foreground/60">
+                {currentUser.email}
+              </p>
             </div>
           </div>
         </SidebarFooter>
@@ -154,44 +217,7 @@ export function DashboardShell({ children, user }: DashboardShellProps) {
         <SidebarRail />
       </Sidebar>
 
-      <SidebarInset className="min-h-svh bg-muted/30">
-        <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
-          <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-            <SidebarTrigger className="shrink-0" />
-            <Separator orientation="vertical" className="hidden h-4 sm:block" />
-
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="truncate text-[0.65rem] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-                  Research Workspace
-                </p>
-                <Badge variant="outline" className="hidden sm:inline-flex">
-                  Private
-                </Badge>
-              </div>
-              <p className="truncate text-sm font-semibold">
-                Dashboard overview
-              </p>
-            </div>
-
-            <div className="relative hidden w-full max-w-xs items-center md:flex">
-              <Search className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground" />
-              <Input
-                aria-label="Search workspace"
-                className="pl-8"
-                placeholder="Search drafts, sources, notes..."
-              />
-            </div>
-
-            <Button variant="outline" size="sm" onClick={handleSignOut}>
-              <LogOut className="size-3.5" />
-              <span className="hidden sm:inline">Sign out</span>
-            </Button>
-          </div>
-        </header>
-
-        <div className="flex flex-1 flex-col px-4 py-6 sm:px-6">{children}</div>
-      </SidebarInset>
+      <SidebarInset className="overflow-hidden">{children}</SidebarInset>
     </SidebarProvider>
   )
 }
