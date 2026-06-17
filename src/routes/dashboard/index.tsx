@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Bot, Clock3, FileText, Layers3, LibraryBig, User } from "lucide-react"
-import { PageHeader } from "@/components/page-header"
+import { PageHeader } from "./-components/page-header"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,

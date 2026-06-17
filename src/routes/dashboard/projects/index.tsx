@@ -6,8 +6,8 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { FileText, FlaskConical, Layers3, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
-import { NewProjectDialog } from "@/components/new-project-dialog"
-import { PageHeader } from "@/components/page-header"
+import { NewProjectDialog } from "./-components/new-project-dialog"
+import { PageHeader } from "../-components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
