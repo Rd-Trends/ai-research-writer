@@ -5,6 +5,7 @@ Guidance for AI coding agents working in this repo. Read before generating code.
 ## Stack (current, June 2026)
 
 - **TanStack Start v1.x** (React, Vite). Production-ready but still evolving — **pin** `@tanstack/react-start` and Router versions; treat bumps as planned work. RSC support lands as non-breaking v1.x additions.
+- **TanStack Query (React Query)** for all client-side server-state — caching, background refetch, mutation invalidation. Integrated with the router via `@tanstack/react-router-ssr-query` (the `QueryClient` lives in router context and the cache hydrates across SSR). Pattern: loaders prefetch with `context.queryClient.ensureQueryData(opts)`, components read with `useSuspenseQuery(opts)`, mutations call `queryClient.invalidateQueries({ queryKey })`. Query keys + `queryOptions` are centralised in `src/lib/queries.ts`.
 - **Vercel AI SDK v6** (v5-compatible; v6 is additive). Use `streamText` / `generateText`; tools use `inputSchema` / `outputSchema`; persist **UIMessage** parts (UIMessage = client state, ModelMessage = what goes to the model — the conversion is explicit).
 - **AI Elements** on **shadcn/ui** + **Tailwind**. Install elements via `npx ai-elements@latest add <component>`; they land in your components dir and are yours to edit.
 - **Postgres + pgvector**, **Drizzle ORM**. HNSW index for vectors, `tsvector` + GIN for full-text.
@@ -27,6 +28,7 @@ Guidance for AI coding agents working in this repo. Read before generating code.
 - AI editor mutations happen via **tool calls** (insert / replace-selection / restructure), not raw text dumps.
 - Drizzle migrations are the source of truth for schema; never edit the DB out of band.
 - Prefer hybrid retrieval (vector + FTS, fused) over vector-only.
+- Client server-state goes through **React Query**: read prefetched data with `useSuspenseQuery`, mutate with `useMutation` + `invalidateQueries`. Don't fetch in components with `useState`/`useEffect`, don't poll by hand (use `refetchInterval`), and don't use `router.invalidate()` as a data-refresh mechanism. Define query keys/options in `src/lib/queries.ts`.
 
 ---
 

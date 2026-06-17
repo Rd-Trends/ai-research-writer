@@ -2,7 +2,7 @@
 
 **Status:** Draft v1
 **Owner:** Daniel
-**Stack:** TanStack Start (React) · Vercel AI SDK v6 · AI Elements · shadcn/ui · Tailwind · Postgres + pgvector · Drizzle · TipTap
+**Stack:** TanStack Start (React) · TanStack Query (React Query) · Vercel AI SDK v6 · AI Elements · shadcn/ui · Tailwind · Postgres + pgvector · Drizzle · TipTap
 
 ---
 
@@ -107,6 +107,7 @@ This is the part to get right. Treat "zero hallucination" as a system property y
 ## 7. Technical architecture
 
 - **App:** TanStack Start (v1.x, production-ready). Server functions for ingestion triggers, retrieval, chat, export. Pin Start/Router versions.
+- **Client data/state:** **TanStack Query (React Query)** owns all client-side server-state — fetching, caching, background refetch, and mutation invalidation. It is wired to the router via `@tanstack/react-router-ssr-query`: route loaders prefetch with `queryClient.ensureQueryData(...)`, components read the same cache entry with `useSuspenseQuery(...)`, and the cache dehydrates/hydrates across SSR. Server functions stay the fetchers; React Query owns the cache. Query keys + options are centralised (e.g. `src/lib/queries.ts`). Do **not** hand-roll `useState`+`useEffect` polling or use `router.invalidate()` as a data-refresh mechanism — use query `refetchInterval` and `invalidateQueries`.
 - **AI:** Vercel AI SDK v6 (v5-compatible; v6 is additive). `streamText` / `generateText`, typed tools (`inputSchema`/`outputSchema`), Agent/ToolLoopAgent for the agentic editing loop. Persist `UIMessage` parts.
 - **UI:** AI Elements (Conversation, Message, PromptInput, Reasoning, Sources, Tool) on shadcn/ui + Tailwind.
 - **DB:** Postgres + **pgvector**, accessed via Drizzle. HNSW index on the embedding column. `tsvector` column + GIN index for full-text.
