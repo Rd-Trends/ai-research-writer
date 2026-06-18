@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
-import { DashboardShell } from "./-components/dashboard-shell"
 import { getSession } from "@/lib/auth-session"
+import { DashboardShell } from "./-components/dashboard-shell"
 
 export const Route = createFileRoute("/dashboard")({
   beforeLoad: async ({ location }) => {

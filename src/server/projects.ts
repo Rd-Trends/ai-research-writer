@@ -68,15 +68,14 @@ export const createProject = createServerFn({ method: "POST" })
       })
       .returning()
 
-    // Free-form projects always have exactly one section (the writing surface).
-    if (data.type === "freeform") {
-      await db.insert(sections).values({
-        projectId: project.id,
-        order: 0,
-        title: project.title,
-        content: null,
-      })
-    }
+    // Every project starts with one section so the writing surface is never
+    // empty. Free-form stays single-section; structured/research grow a tree.
+    await db.insert(sections).values({
+      projectId: project.id,
+      order: 0,
+      title: data.type === "freeform" ? project.title : "Introduction",
+      content: null,
+    })
 
     return project
   })

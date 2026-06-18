@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Bot, Clock3, FileText, Layers3, LibraryBig, User } from "lucide-react"
-import { PageHeader } from "./-components/page-header"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -10,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { useSession } from "@/lib/auth-client"
+import { PageHeader } from "./-components/page-header"
 
 export const Route = createFileRoute("/dashboard/")({
   component: DashboardPage,

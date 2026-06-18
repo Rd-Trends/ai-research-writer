@@ -1,6 +1,9 @@
 import { queryOptions } from "@tanstack/react-query"
+import type { ChatUIMessage } from "@/lib/chat-types"
+import { listMessages } from "@/server/messages"
 import { getProject, listProjects } from "@/server/projects"
 import { listResources } from "@/server/resources"
+import { getSection, listSections, type SectionDetail } from "@/server/sections"
 
 /**
  * Centralised query keys + options. Server functions are the fetchers; React
@@ -22,6 +25,17 @@ export const resourceKeys = {
     [...resourceKeys.all, "list", projectId] as const,
 }
 
+export const messageKeys = {
+  all: ["messages"] as const,
+  list: (projectId: string) => [...messageKeys.all, "list", projectId] as const,
+}
+
+export const sectionKeys = {
+  all: ["sections"] as const,
+  list: (projectId: string) => [...sectionKeys.all, "list", projectId] as const,
+  detail: (id: string) => [...sectionKeys.all, "detail", id] as const,
+}
+
 export const projectsQueryOptions = () =>
   queryOptions({
     queryKey: projectKeys.list(),
@@ -38,4 +52,24 @@ export const resourcesQueryOptions = (projectId: string) =>
   queryOptions({
     queryKey: resourceKeys.list(projectId),
     queryFn: () => listResources({ data: { projectId } }),
+  })
+
+export const messagesQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: messageKeys.list(projectId),
+    queryFn: () =>
+      listMessages({ data: { projectId } }) as Promise<ChatUIMessage[]>,
+  })
+
+export const sectionsQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: sectionKeys.list(projectId),
+    queryFn: () => listSections({ data: { projectId } }),
+  })
+
+export const sectionQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: sectionKeys.detail(id),
+    // Re-assert the real content type the RPC boundary widened to JsonValue.
+    queryFn: () => getSection({ data: { id } }) as Promise<SectionDetail>,
   })
