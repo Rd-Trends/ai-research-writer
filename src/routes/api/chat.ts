@@ -12,20 +12,21 @@ import {
   CHAT_MODES,
   type ChatMode,
   type ChatUIMessage,
+  type EditorContext,
   isEditingMode,
 } from "@/lib/chat-types"
 import { chatModel } from "@/lib/models"
 import { createEditorTools } from "@/server/chat/editor-tools"
-import { buildSystemPrompt } from "@/server/chat/prompts"
-import {
-  createCitationRegistry,
-  createSearchResourcesTool,
-} from "@/server/chat/tools"
 import {
   appendProjectMessages,
   assertProjectOwnership,
   loadProjectMessages,
 } from "@/server/chat/messages-repo"
+import { buildSystemPrompt } from "@/server/chat/prompts"
+import {
+  createCitationRegistry,
+  createSearchResourcesTool,
+} from "@/server/chat/tools"
 
 /**
  * Cap the agentic loop so a turn can't run away. Editing turns chain more tools
@@ -48,9 +49,11 @@ export const Route = createFileRoute("/api/chat")({
           projectId?: string
           mode?: ChatMode
           activeSectionId?: string | null
+          editorContext?: EditorContext | null
         }
         const { message, projectId } = body
         const activeSectionId = body.activeSectionId ?? null
+        const editorContext = body.editorContext ?? null
         const mode: ChatMode = CHAT_MODES.includes(body.mode as ChatMode)
           ? (body.mode as ChatMode)
           : "qa"
@@ -87,11 +90,21 @@ export const Route = createFileRoute("/api/chat")({
                   writer,
                   registry,
                 }),
-                // Document-acting modes get the editor toolset; pure-chat modes
-                // don't, so Q&A / Brainstorm can never touch the draft.
-                ...(isEditingMode(mode)
-                  ? createEditorTools({ projectId, activeSectionId })
-                  : {}),
+                // Read-only editor context (outline + live section/selection) is
+                // available in EVERY mode, so the assistant can always reference
+                // the document the user is writing. Only `editDocument` — the
+                // write-back — is gated to document-acting modes, so Q&A /
+                // Brainstorm can read the draft but never mutate it.
+                ...(() => {
+                  const { editDocument, ...readTools } = createEditorTools({
+                    projectId,
+                    activeSectionId,
+                    editorContext,
+                  })
+                  return isEditingMode(mode)
+                    ? { ...readTools, editDocument }
+                    : readTools
+                })(),
               },
               stopWhen: stepCountIs(MAX_STEPS),
             })

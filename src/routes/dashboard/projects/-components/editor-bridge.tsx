@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/react"
+import { nanoid } from "nanoid"
 import {
   createContext,
   type ReactNode,
@@ -7,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react"
-import type { EditDocumentOp } from "@/lib/chat-types"
+import type { EditDocumentOp, EditorContext } from "@/lib/chat-types"
 
 /**
  * Shares the live TipTap editor instance and the active section between the
@@ -44,8 +45,33 @@ export function useEditorBridge(): EditorBridge {
 }
 
 /**
- * Apply an assistant edit op to the live editor. `html` is a constrained HTML
- * fragment (see the editDocument tool); TipTap parses it against its schema.
+ * Snapshot the live editor so the assistant reads what the user is actually
+ * looking at — including unsaved edits and the current selection — instead of
+ * the last text persisted to the DB. Returns null when no editor/section is
+ * mounted. Sent with each chat turn (see ChatPanel) and consumed by the server
+ * `readSection` tool.
+ */
+export function captureEditorContext(
+  editor: Editor | null,
+  sectionId: string | null,
+  title: string | null
+): EditorContext | null {
+  if (!editor || !sectionId) return null
+  const { from, to, empty } = editor.state.selection
+  return {
+    sectionId,
+    title,
+    text: editor.getText(),
+    selectionText: empty ? "" : editor.state.doc.textBetween(from, to, "\n"),
+  }
+}
+
+/**
+ * Apply an assistant edit op to the live editor as a *tracked suggestion* rather
+ * than an in-place mutation (see ai-suggestions.ts). New text is wrapped in an
+ * insertion mark and replaced text is wrapped in a deletion mark (kept until the
+ * author accepts/rejects), all sharing one `changeId`. `html` is a constrained
+ * HTML fragment (see the editDocument tool) parsed against the editor schema.
  * Returns whether it was applied (false when there is no editor mounted).
  */
 export function applyEditToEditor(
@@ -54,18 +80,65 @@ export function applyEditToEditor(
   html: string
 ): boolean {
   if (!editor) return false
+  const changeId = nanoid()
+
   switch (op) {
-    case "replaceDocument":
-      editor.chain().focus().setContent(html).run()
-      return true
-    case "insertAtEnd":
-      editor.chain().focus("end").insertContent(html).run()
-      return true
-    case "replaceSelection":
-      // Replaces the current selection, or inserts at the cursor if collapsed.
-      editor.chain().focus().insertContent(html).run()
-      return true
+    case "insertAtEnd": {
+      const at = editor.state.doc.content.size
+      return insertAsSuggestion(editor, html, at, changeId, op)
+    }
+
+    case "replaceDocument": {
+      const docEnd = editor.state.doc.content.size
+      // Mark the whole existing document for deletion, then append the rewrite
+      // as an insertion. The old text stays visible (struck-through) for review.
+      editor
+        .chain()
+        .focus()
+        .markAiDeletion({ from: 0, to: docEnd }, changeId, op)
+        .run()
+      const at = editor.state.doc.content.size
+      return insertAsSuggestion(editor, html, at, changeId, op)
+    }
+
+    case "replaceSelection": {
+      const { from, to, empty } = editor.state.selection
+      if (empty) {
+        // Nothing selected — a pure insertion at the cursor.
+        return insertAsSuggestion(editor, html, from, changeId, op)
+      }
+      // Mark the selection for deletion, then insert the replacement right after
+      // it so the diff reads old → new.
+      editor.chain().focus().markAiDeletion({ from, to }, changeId, op).run()
+      return insertAsSuggestion(editor, html, to, changeId, op)
+    }
+
     default:
       return false
   }
+}
+
+/**
+ * Insert `html` at `pos` and wrap exactly the inserted span in an insertion
+ * mark. We measure the doc size before/after so the marked range is precise
+ * regardless of how many block nodes the fragment expands into.
+ */
+function insertAsSuggestion(
+  editor: Editor,
+  html: string,
+  pos: number,
+  changeId: string,
+  op: EditDocumentOp
+): boolean {
+  const sizeBefore = editor.state.doc.content.size
+  editor.chain().focus().insertContentAt(pos, html).run()
+  const delta = editor.state.doc.content.size - sizeBefore
+  if (delta <= 0) return false
+  editor
+    .chain()
+    .markAiInsertion({ from: pos, to: pos + delta }, changeId, op)
+    // Drop the cursor after the suggestion so the user isn't left inside it.
+    .setTextSelection(pos + delta)
+    .run()
+  return true
 }

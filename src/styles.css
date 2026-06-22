@@ -168,8 +168,21 @@
   .doc-editor .tiptap :where(code) {
     @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em];
   }
+  .doc-editor .tiptap :where(mark) {
+    @apply rounded bg-yellow-200 px-0.5 text-foreground dark:bg-yellow-500/40;
+  }
   /* Placeholder for an empty doc (extension-placeholder). */
   .doc-editor .tiptap p.is-editor-empty:first-child::before {
     @apply pointer-events-none float-left h-0 text-muted-foreground content-[attr(data-placeholder)];
+  }
+
+  /* AI suggestions / tracked changes (ai-suggestions.ts). Insertions read as
+     added text, deletions as struck-through text awaiting review. */
+  .doc-editor .tiptap ins.ai-ins {
+    @apply rounded-sm bg-emerald-500/15 text-emerald-700 no-underline decoration-emerald-500/60 underline-offset-2 dark:text-emerald-300;
+    text-decoration-line: underline;
+  }
+  .doc-editor .tiptap del.ai-del {
+    @apply rounded-sm bg-destructive/10 text-destructive line-through decoration-destructive/60;
   }
 }

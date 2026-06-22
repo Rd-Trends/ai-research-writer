@@ -57,6 +57,21 @@ export type EditDocumentOutput = {
 }
 
 /**
+ * A snapshot of the live editor sent with each chat turn so the assistant reads
+ * the document the user is actually looking at — including unsaved edits (within
+ * the autosave debounce) and the current selection — rather than the last text
+ * persisted to the DB. Captured client-side from the shared `editorRef`.
+ */
+export type EditorContext = {
+  sectionId: string | null
+  title: string | null
+  /** Plain text of the whole active section as it currently stands in the editor. */
+  text: string
+  /** The user's current selection, or "" when the selection is empty. */
+  selectionText: string
+}
+
+/**
  * A source emitted alongside the answer. `citation` is the stable [n] marker
  * the model uses inline; the rest lets the Sources UI point back to the exact
  * passage (PRD §6 — every factual claim is traceable to a chunk).

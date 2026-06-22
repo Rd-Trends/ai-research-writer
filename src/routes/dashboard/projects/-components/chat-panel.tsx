@@ -48,12 +48,18 @@ import {
   type ChatMode,
   type ChatUIMessage,
   type EditDocumentInput,
+  type EditorContext,
   formatLocator,
   MODE_LABELS,
   type SourceData,
 } from "@/lib/chat-types"
-import { messageKeys, messagesQueryOptions } from "@/lib/queries"
-import { applyEditToEditor, useEditorBridge } from "./editor-bridge"
+import { messageKeys, messagesQueryOptions, sectionKeys } from "@/lib/queries"
+import type { SectionDetail } from "@/server/sections"
+import {
+  applyEditToEditor,
+  captureEditorContext,
+  useEditorBridge,
+} from "./editor-bridge"
 
 export function ChatPanel({
   projectId,
@@ -82,6 +88,8 @@ export function ChatPanel({
             projectId,
             mode: (body?.mode as ChatMode) ?? "qa",
             activeSectionId: (body?.activeSectionId as string | null) ?? null,
+            editorContext:
+              (body?.editorContext as EditorContext | null) ?? null,
           },
         }),
       }),
@@ -128,7 +136,22 @@ export function ChatPanel({
   const handleSubmit = (message: PromptInputMessage) => {
     const value = message.text.trim()
     if (!value || busy) return
-    sendMessage({ text: value }, { body: { mode, activeSectionId } })
+    // Snapshot the live editor (unsaved text + current selection) so the agent
+    // reads the document the user is looking at, not just the saved version.
+    const title = activeSectionId
+      ? (queryClient.getQueryData<SectionDetail>(
+          sectionKeys.detail(activeSectionId)
+        )?.title ?? null)
+      : null
+    const editorContext = captureEditorContext(
+      editorRef.current,
+      activeSectionId,
+      title
+    )
+    sendMessage(
+      { text: value },
+      { body: { mode, activeSectionId, editorContext } }
+    )
     setText("")
   }
 
@@ -276,7 +299,8 @@ function isToolPart(type: string): boolean {
 /** Dispatches a tool part to the right compact renderer. */
 function ToolCallView({ part }: { part: ToolUIPart }) {
   if (part.type === "tool-editDocument") return <EditToolCall part={part} />
-  if (part.type === "tool-searchResources") return <SearchToolCall part={part} />
+  if (part.type === "tool-searchResources")
+    return <SearchToolCall part={part} />
   return <GenericToolCall part={part} />
 }
 
@@ -304,10 +328,10 @@ function SearchToolCall({ part }: { part: ToolUIPart }) {
   )
 }
 
-/** Compact, applied-edit affordance shown inline with the assistant turn. */
+/** Compact, proposed-edit affordance shown inline with the assistant turn. */
 function EditToolCall({ part }: { part: ToolUIPart }) {
   const input = part.input as EditDocumentInput | undefined
-  const applied = part.state === "output-available"
+  const proposed = part.state === "output-available"
   const opLabel: Record<EditDocumentInput["op"], string> = {
     replaceSelection: "Replaced selection",
     insertAtEnd: "Added to section",
@@ -318,7 +342,7 @@ function EditToolCall({ part }: { part: ToolUIPart }) {
       <PencilLine className="size-3.5 shrink-0" />
       <span>
         {input ? opLabel[input.op] : "Editing document"}
-        {applied ? " · applied to the editor" : "…"}
+        {proposed ? " · proposed — review in the editor" : "…"}
       </span>
     </div>
   )

@@ -58,6 +58,7 @@ function modeOverlay(mode: ChatMode): string {
       return [
         "MODE — Brainstorm:",
         "- Help the user explore ideas, angles, structure, and open questions grounded in their sources.",
+        "- You can read the document the user is drafting with readOutline and readSection (readSection returns the live text and any current selection) — use them to tailor suggestions to what they've already written. You cannot edit the document in this mode.",
         "- Offer several distinct directions. You may reason more freely, but any factual assertion still needs a citation, and clearly separate speculation from what the sources support.",
       ].join("\n")
     case "draft":
@@ -65,13 +66,15 @@ function modeOverlay(mode: ChatMode): string {
         "MODE — Draft:",
         "- You are writing into the user's document. First call readOutline and readSection to understand the existing draft, and searchResources to ground the content.",
         "- Write the requested passage, then apply it with the editDocument tool (usually op 'insertAtEnd' to add new material, or 'replaceDocument' for a full rewrite). Do NOT just paste the prose into chat — put it in the document via editDocument.",
-        "- Keep every factual claim cited to a retrieved passage. After applying, briefly tell the user what you wrote.",
+        "- Your edits land in the document as tracked suggestions the author reviews and accepts or rejects; they are not final.",
+        "- Keep every factual claim cited to a retrieved passage. After applying, briefly tell the user what you proposed and that they can accept or reject it in the editor.",
       ].join("\n")
     case "edit":
       return [
         "MODE — Edit:",
         "- Improve the user's existing text. Call readSection first to see what's there.",
         "- Make the requested change with editDocument — prefer op 'replaceSelection' for a targeted change to what the user highlighted, or 'replaceDocument' for a whole-section rewrite. Preserve the author's meaning and any existing citations.",
+        "- Edits appear as tracked suggestions the author can accept or reject; they are not applied final.",
         "- Summarise what you changed and why in one or two lines.",
       ].join("\n")
     case "proofread":
@@ -85,6 +88,7 @@ function modeOverlay(mode: ChatMode): string {
       return [
         "MODE — Q&A:",
         "- Answer the question directly and concisely. Lead with the answer, then the supporting detail with citations.",
+        '- If the question is about the document the user is writing (e.g. "what have I covered?", "does my intro mention X?"), read it with readOutline / readSection before answering. You cannot edit the document in this mode.',
       ].join("\n")
   }
 }
