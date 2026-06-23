@@ -185,4 +185,14 @@
   .doc-editor .tiptap del.ai-del {
     @apply rounded-sm bg-destructive/10 text-destructive line-through decoration-destructive/60;
   }
+
+  /* In-text citation chip (citation-node.ts). A provisional author-year marker;
+     the final citation is rendered through citeproc at export. */
+  .doc-editor .tiptap span.citation {
+    @apply mx-px cursor-default rounded bg-primary/10 px-1 text-[0.8em] font-medium text-primary;
+    white-space: nowrap;
+  }
+  .doc-editor .tiptap span.citation.ProseMirror-selectednode {
+    @apply bg-primary/25 outline-none ring-1 ring-primary/40;
+  }
 }

@@ -9,6 +9,7 @@ import {
   useState,
 } from "react"
 import type { EditDocumentOp, EditorContext } from "@/lib/chat-types"
+import type { CitationAttrs } from "./citation-node"
 
 /**
  * Shares the live TipTap editor instance and the active section between the
@@ -116,6 +117,20 @@ export function applyEditToEditor(
     default:
       return false
   }
+}
+
+/**
+ * Insert an in-text citation node (bound to a reference) into the live editor at
+ * the cursor. Used by both the assistant's `insertCitation` tool (applied
+ * client-side, like `editDocument`) and the manual "Insert" action in the
+ * References panel. Returns whether it was applied.
+ */
+export function insertCitationIntoEditor(
+  editor: Editor | null,
+  attrs: CitationAttrs
+): boolean {
+  if (!editor || !attrs.referenceId) return false
+  return editor.chain().focus().insertCitation(attrs).run()
 }
 
 /**

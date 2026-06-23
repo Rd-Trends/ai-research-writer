@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import type { ProjectType, ReferenceFormat } from "@/db/schema/app"
+import { REFERENCE_FORMAT_LABELS } from "@/lib/csl"
 import { projectKeys } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import { createProject } from "@/server/projects"
@@ -46,15 +47,6 @@ const TYPES: {
     description: "Structured + citation style. Strictly grounded in sources.",
   },
 ]
-
-const REFERENCE_FORMATS: Record<ReferenceFormat, string> = {
-  apa: "APA",
-  mla: "MLA",
-  chicago: "Chicago",
-  ieee: "IEEE",
-  harvard: "Harvard",
-  vancouver: "Vancouver",
-}
 
 export function NewProjectDialog({
   trigger,
@@ -164,7 +156,7 @@ export function NewProjectDialog({
                 Reference format
               </FieldLabel>
               <Select
-                items={REFERENCE_FORMATS}
+                items={REFERENCE_FORMAT_LABELS}
                 value={referenceFormat}
                 onValueChange={(v) => setReferenceFormat(v as ReferenceFormat)}
               >
@@ -172,7 +164,7 @@ export function NewProjectDialog({
                   <SelectValue placeholder="Choose a citation style" />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(REFERENCE_FORMATS).map(([value, label]) => (
+                  {Object.entries(REFERENCE_FORMAT_LABELS).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
                     </SelectItem>

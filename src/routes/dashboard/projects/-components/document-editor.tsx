@@ -54,6 +54,7 @@ import {
   collectPendingChanges,
   type PendingChange,
 } from "./ai-suggestions"
+import { Citation } from "./citation-node"
 import { useEditorBridge } from "./editor-bridge"
 
 const AUTOSAVE_MS = 800
@@ -145,6 +146,7 @@ function SectionEditor({
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Typography,
       AiSuggestions,
+      Citation,
     ],
     // ProseMirror JSON (or empty string for a new section).
     content: (section.content ?? "") as Content,

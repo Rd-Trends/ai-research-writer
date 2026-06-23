@@ -1,7 +1,12 @@
 import { useChat } from "@ai-sdk/react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { DefaultChatTransport, type ToolUIPart } from "ai"
-import { BookIcon, MessagesSquare, PencilLine } from "lucide-react"
+import {
+  BookIcon,
+  MessagesSquare,
+  PencilLine,
+  Quote,
+} from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Conversation,
@@ -50,14 +55,21 @@ import {
   type EditDocumentInput,
   type EditorContext,
   formatLocator,
+  type InsertCitationOutput,
   MODE_LABELS,
   type SourceData,
 } from "@/lib/chat-types"
-import { messageKeys, messagesQueryOptions, sectionKeys } from "@/lib/queries"
+import {
+  messageKeys,
+  messagesQueryOptions,
+  referenceKeys,
+  sectionKeys,
+} from "@/lib/queries"
 import type { SectionDetail } from "@/server/sections"
 import {
   applyEditToEditor,
   captureEditorContext,
+  insertCitationIntoEditor,
   useEditorBridge,
 } from "./editor-bridge"
 
@@ -101,30 +113,47 @@ export function ChatPanel({
     messages: initialMessages,
     transport,
     // Persisted server-side; mark the cache stale so a later load refetches.
-    onFinish: () =>
-      queryClient.invalidateQueries({
-        queryKey: messageKeys.list(projectId),
-      }),
+    // References may have changed too (the assistant's addReference tool), so
+    // refresh the References panel + bibliography preview.
+    onFinish: () => {
+      queryClient.invalidateQueries({ queryKey: messageKeys.list(projectId) })
+      queryClient.invalidateQueries({ queryKey: referenceKeys.all })
+    },
   })
 
-  // Apply the assistant's `editDocument` tool calls to the live editor. We seed
-  // the applied-set with historical edits on first run so reloading a thread
-  // doesn't replay edits already baked into the saved document.
+  // Apply the assistant's document-mutating tool calls (`editDocument`,
+  // `insertCitation`) to the live editor. We seed the applied-set with
+  // historical calls on first run so reloading a thread doesn't replay
+  // mutations already baked into the saved document.
   const appliedEdits = useRef<Set<string>>(new Set())
   const seeded = useRef(false)
   useEffect(() => {
     for (const message of messages) {
       if (message.role !== "assistant") continue
       for (const part of message.parts) {
-        if (part.type !== "tool-editDocument") continue
+        const isEdit = part.type === "tool-editDocument"
+        const isCite = part.type === "tool-insertCitation"
+        if (!isEdit && !isCite) continue
         const toolPart = part as ToolUIPart
         if (toolPart.state !== "output-available") continue
         if (appliedEdits.current.has(toolPart.toolCallId)) continue
         appliedEdits.current.add(toolPart.toolCallId)
-        if (!seeded.current) continue // historical edit — mark, don't replay
-        const input = toolPart.input as EditDocumentInput | undefined
-        if (input?.html) {
-          applyEditToEditor(editorRef.current, input.op, input.html)
+        if (!seeded.current) continue // historical call — mark, don't replay
+        if (isEdit) {
+          const input = toolPart.input as EditDocumentInput | undefined
+          if (input?.html) {
+            applyEditToEditor(editorRef.current, input.op, input.html)
+          }
+        } else {
+          // Citation: the resolved key/label come from the tool's output.
+          const out = toolPart.output as InsertCitationOutput | undefined
+          if (out?.applied && out.referenceId) {
+            insertCitationIntoEditor(editorRef.current, {
+              referenceId: out.referenceId,
+              citationKey: out.citationKey,
+              label: out.label,
+            })
+          }
         }
       }
     }
@@ -299,9 +328,26 @@ function isToolPart(type: string): boolean {
 /** Dispatches a tool part to the right compact renderer. */
 function ToolCallView({ part }: { part: ToolUIPart }) {
   if (part.type === "tool-editDocument") return <EditToolCall part={part} />
+  if (part.type === "tool-insertCitation")
+    return <CitationToolCall part={part} />
   if (part.type === "tool-searchResources")
     return <SearchToolCall part={part} />
   return <GenericToolCall part={part} />
+}
+
+/** Compact affordance for an inserted in-text citation. */
+function CitationToolCall({ part }: { part: ToolUIPart }) {
+  const out = part.output as InsertCitationOutput | undefined
+  return (
+    <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
+      <Quote className="size-3.5 shrink-0" />
+      <span>
+        {out?.applied
+          ? `Inserted citation ${out.label ? `(${out.label})` : ""}`
+          : (out?.note ?? "Inserting citation…")}
+      </span>
+    </div>
+  )
 }
 
 /** Renders a searchResources retrieval call as a collapsible Tool (collapsed). */

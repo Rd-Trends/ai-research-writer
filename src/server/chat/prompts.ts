@@ -1,5 +1,5 @@
 import type { GroundingMode, ProjectType } from "@/db/schema/app"
-import type { ChatMode } from "@/lib/chat-types"
+import { type ChatMode, isEditingMode } from "@/lib/chat-types"
 
 /**
  * The grounded-generation system prompt (PRD §6). This is the product: the
@@ -22,9 +22,37 @@ export function buildSystemPrompt(opts: {
     CITATION_RULES,
     modeOverlay(opts.mode),
     projectHint(opts.projectType),
+    referencesGuidance(opts.projectType, opts.mode),
   ]
     .filter(Boolean)
     .join("\n\n")
+}
+
+/**
+ * Reference-management guidance (PRD §5.4) — research projects only. Tells the
+ * assistant how to turn sources into CSL-JSON references and bind in-text
+ * citations to them. `insertCitation` only exists in document-editing modes, so
+ * the instruction adapts.
+ */
+function referencesGuidance(type: ProjectType, mode: ChatMode): string {
+  if (type !== "research") return ""
+  const lines = [
+    "REFERENCES (research project):",
+    "- This project manages a bibliography. Sources (searchable passages) and references (bibliographic entries) are distinct: a source must be turned into a reference before it can be cited.",
+    "- Use listResources to see ingested sources and listReferences to see existing references. Reuse an existing reference rather than creating a duplicate.",
+    "- Create a reference with addReference (pass the source's resourceId to seed it from metadata, plus a `csl` patch to fill or correct fields). It returns a referenceId.",
+  ]
+  if (isEditingMode(mode)) {
+    lines.push(
+      "- Cite with insertCitation(referenceId), placing the marker right after the claim it supports. Citations render in the project's citation style at export — never type citation text or a bibliography by hand.",
+      "- A typical flow when drafting a cited claim: searchResources → addReference (if not already a reference) → write the claim with editDocument → insertCitation."
+    )
+  } else {
+    lines.push(
+      "- You can add references in this mode, but inserting in-text citations requires a document-editing mode (Draft/Edit/Proofread)."
+    )
+  }
+  return lines.join("\n")
 }
 
 function groundingContract(mode: GroundingMode): string {

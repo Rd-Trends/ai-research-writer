@@ -2,6 +2,11 @@ import { queryOptions } from "@tanstack/react-query"
 import type { ChatUIMessage } from "@/lib/chat-types"
 import { listMessages } from "@/server/messages"
 import { getProject, listProjects } from "@/server/projects"
+import {
+  listReferences,
+  type ReferenceRow,
+  renderBibliography,
+} from "@/server/references"
 import { listResources } from "@/server/resources"
 import { getSection, listSections, type SectionDetail } from "@/server/sections"
 
@@ -34,6 +39,14 @@ export const sectionKeys = {
   all: ["sections"] as const,
   list: (projectId: string) => [...sectionKeys.all, "list", projectId] as const,
   detail: (id: string) => [...sectionKeys.all, "detail", id] as const,
+}
+
+export const referenceKeys = {
+  all: ["references"] as const,
+  list: (projectId: string) =>
+    [...referenceKeys.all, "list", projectId] as const,
+  bibliography: (projectId: string) =>
+    [...referenceKeys.all, "bibliography", projectId] as const,
 }
 
 export const projectsQueryOptions = () =>
@@ -72,4 +85,18 @@ export const sectionQueryOptions = (id: string) =>
     queryKey: sectionKeys.detail(id),
     // Re-assert the real content type the RPC boundary widened to JsonValue.
     queryFn: () => getSection({ data: { id } }) as Promise<SectionDetail>,
+  })
+
+export const referencesQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: referenceKeys.list(projectId),
+    // Re-assert CSL-JSON the RPC boundary widened to JsonValue.
+    queryFn: () =>
+      listReferences({ data: { projectId } }) as Promise<ReferenceRow[]>,
+  })
+
+export const bibliographyQueryOptions = (projectId: string) =>
+  queryOptions({
+    queryKey: referenceKeys.bibliography(projectId),
+    queryFn: () => renderBibliography({ data: { projectId } }),
   })

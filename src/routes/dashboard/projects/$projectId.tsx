@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Project } from "@/db/schema/app"
 import {
+  bibliographyQueryOptions,
   messagesQueryOptions,
   projectQueryOptions,
   resourcesQueryOptions,
@@ -19,16 +20,19 @@ import {
   EditorBridgeProvider,
   useEditorBridge,
 } from "./-components/editor-bridge"
+import { ReferencesPanel } from "./-components/references-panel"
 import { SectionTree } from "./-components/section-tree"
 import { SourcesPanel } from "./-components/sources-panel"
 
 export const Route = createFileRoute("/dashboard/projects/$projectId")({
   loader: async ({ context, params }) => {
-    // Prefetch queries into the cache; components read them via hooks.
+    // Prefetch queries into the cache; components read them via hooks. Project
+    // first so we know whether to prefetch the references bibliography (a
+    // research-only panel that runs citeproc).
+    const project = await context.queryClient.ensureQueryData(
+      projectQueryOptions(params.projectId)
+    )
     await Promise.all([
-      context.queryClient.ensureQueryData(
-        projectQueryOptions(params.projectId)
-      ),
       context.queryClient.ensureQueryData(
         resourcesQueryOptions(params.projectId)
       ),
@@ -38,6 +42,13 @@ export const Route = createFileRoute("/dashboard/projects/$projectId")({
       context.queryClient.ensureQueryData(
         sectionsQueryOptions(params.projectId)
       ),
+      ...(project.type === "research"
+        ? [
+            context.queryClient.ensureQueryData(
+              bibliographyQueryOptions(params.projectId)
+            ),
+          ]
+        : []),
     ])
   },
   component: ProjectDetailPage,
@@ -85,6 +96,7 @@ function Workspace({ project }: { project: Project }) {
   const { data: sections } = useSuspenseQuery(sectionsQueryOptions(project.id))
   const { activeSectionId, setActiveSectionId } = useEditorBridge()
   const hasTree = project.type !== "freeform"
+  const hasReferences = project.type === "research"
 
   // Keep a valid section selected: pick the first when none is active (or the
   // active one was deleted).
@@ -114,6 +126,11 @@ function Workspace({ project }: { project: Project }) {
           <TabsTrigger value="sources" className="flex-1">
             Sources
           </TabsTrigger>
+          {hasReferences && (
+            <TabsTrigger value="references" className="flex-1">
+              References
+            </TabsTrigger>
+          )}
         </TabsList>
         <TabsContent value="assistant">
           <ChatPanel
@@ -124,6 +141,11 @@ function Workspace({ project }: { project: Project }) {
         <TabsContent value="sources">
           <SourcesPanel projectId={project.id} />
         </TabsContent>
+        {hasReferences && (
+          <TabsContent value="references">
+            <ReferencesPanel projectId={project.id} />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

@@ -57,6 +57,20 @@ export type EditDocumentOutput = {
 }
 
 /**
+ * `insertCitation` tool contract (PRD §5.4). The model passes a `referenceId`;
+ * the server tool resolves it to the reference's `citationKey` + provisional
+ * `label` and echoes them, and the client inserts a citation node bound to that
+ * reference into the live editor (same client-applied pattern as `editDocument`).
+ */
+export type InsertCitationOutput = {
+  referenceId: string
+  citationKey: string
+  label: string
+  applied: boolean
+  note?: string
+}
+
+/**
  * A snapshot of the live editor sent with each chat turn so the assistant reads
  * the document the user is actually looking at — including unsaved edits (within
  * the autosave debounce) and the current selection — rather than the last text

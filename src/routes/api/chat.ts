@@ -23,6 +23,7 @@ import {
   loadProjectMessages,
 } from "@/server/chat/messages-repo"
 import { buildSystemPrompt } from "@/server/chat/prompts"
+import { createReferenceTools } from "@/server/chat/reference-tools"
 import {
   createCitationRegistry,
   createSearchResourcesTool,
@@ -104,6 +105,21 @@ export const Route = createFileRoute("/api/chat")({
                   return isEditingMode(mode)
                     ? { ...readTools, editDocument }
                     : readTools
+                })(),
+                // Reference management (CSL-JSON + citations) is a research-
+                // project feature (PRD §5.4). listResources/listReferences/
+                // addReference are available in all modes; insertCitation
+                // mutates the document, so it's gated to editing modes like
+                // editDocument.
+                ...(() => {
+                  if (project.type !== "research") return {}
+                  const { insertCitation, ...refTools } = createReferenceTools({
+                    projectId,
+                    activeSectionId,
+                  })
+                  return isEditingMode(mode)
+                    ? { ...refTools, insertCitation }
+                    : refTools
                 })(),
               },
               stopWhen: stepCountIs(MAX_STEPS),

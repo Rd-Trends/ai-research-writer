@@ -25,9 +25,20 @@ const BLOCK_NODES = new Set([
 
 function walk(node: unknown, out: string[]): void {
   if (!node || typeof node !== "object") return
-  const n = node as { type?: string; text?: string; content?: unknown[] }
+  const n = node as {
+    type?: string
+    text?: string
+    content?: unknown[]
+    attrs?: { label?: string }
+  }
   if (n.type === "text" && typeof n.text === "string") {
     out.push(n.text)
+    return
+  }
+  // In-text citation atoms carry their display text as an attribute, not a text
+  // child — surface the label so the agent sees existing citations in the draft.
+  if (n.type === "citation") {
+    out.push(n.attrs?.label ?? "")
     return
   }
   if (Array.isArray(n.content)) {
