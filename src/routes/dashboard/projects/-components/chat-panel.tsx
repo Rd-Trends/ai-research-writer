@@ -1,12 +1,7 @@
 import { useChat } from "@ai-sdk/react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { DefaultChatTransport, type ToolUIPart } from "ai"
-import {
-  BookIcon,
-  MessagesSquare,
-  PencilLine,
-  Quote,
-} from "lucide-react"
+import { BookIcon, MessagesSquare, PencilLine, Quote } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Conversation,
@@ -192,7 +187,7 @@ export function ChatPanel({
   )
 
   return (
-    <div className="flex h-[calc(100vh-12rem)] min-h-[480px] flex-col rounded-2xl border bg-card">
+    <div className="flex h-full min-h-0 flex-col rounded-2xl border bg-card">
       <Conversation className="flex-1">
         <ConversationContent>
           {messages.length === 0 ? (

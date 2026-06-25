@@ -20,6 +20,7 @@ import { Route as authLoginRouteImport } from './routes/(auth)/login'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
 import { Route as DashboardProjectsIndexRouteImport } from './routes/dashboard/projects/index'
 import { Route as DashboardProjectsProjectIdRouteImport } from './routes/dashboard/projects/$projectId'
+import { Route as ApiExportProjectIdRouteImport } from './routes/api/export/$projectId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const DashboardRouteRoute = DashboardRouteRouteImport.update({
@@ -77,6 +78,11 @@ const DashboardProjectsProjectIdRoute =
     path: '/projects/$projectId',
     getParentRoute: () => DashboardRouteRoute,
   } as any)
+const ApiExportProjectIdRoute = ApiExportProjectIdRouteImport.update({
+  id: '/api/export/$projectId',
+  path: '/api/export/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/export/$projectId': typeof ApiExportProjectIdRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
 }
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRoute
   '/dashboard': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/export/$projectId': typeof ApiExportProjectIdRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRoute
   '/dashboard/projects': typeof DashboardProjectsIndexRoute
 }
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/export/$projectId': typeof ApiExportProjectIdRoute
   '/dashboard/projects/$projectId': typeof DashboardProjectsProjectIdRoute
   '/dashboard/projects/': typeof DashboardProjectsIndexRoute
 }
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/api/export/$projectId'
     | '/dashboard/projects/$projectId'
     | '/dashboard/projects/'
   fileRoutesByTo: FileRoutesByTo
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/dashboard'
     | '/api/auth/$'
+    | '/api/export/$projectId'
     | '/dashboard/projects/$projectId'
     | '/dashboard/projects'
   id:
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/dashboard/'
     | '/api/auth/$'
+    | '/api/export/$projectId'
     | '/dashboard/projects/$projectId'
     | '/dashboard/projects/'
   fileRoutesById: FileRoutesById
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   DashboardRouteRoute: typeof DashboardRouteRouteWithChildren
   ApiChatRoute: typeof ApiChatRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiExportProjectIdRoute: typeof ApiExportProjectIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardProjectsProjectIdRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/api/export/$projectId': {
+      id: '/api/export/$projectId'
+      path: '/api/export/$projectId'
+      fullPath: '/api/export/$projectId'
+      preLoaderRoute: typeof ApiExportProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -302,6 +322,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRouteRoute: DashboardRouteRouteWithChildren,
   ApiChatRoute: ApiChatRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiExportProjectIdRoute: ApiExportProjectIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

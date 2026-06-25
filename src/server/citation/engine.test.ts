@@ -27,7 +27,10 @@ const items: CslJson[] = [
 
 describe("formatReferences", () => {
   it("returns empty output for no references", () => {
-    expect(formatReferences("apa", [])).toEqual({ bibliography: [], inText: {} })
+    expect(formatReferences("apa", [])).toEqual({
+      bibliography: [],
+      inText: {},
+    })
   })
 
   it("renders APA in-text as author-year and a sorted bibliography", () => {

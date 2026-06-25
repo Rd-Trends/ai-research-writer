@@ -38,17 +38,13 @@ export const Citation = Node.create({
         default: null,
         parseHTML: (el: HTMLElement) => el.getAttribute("data-reference-id"),
         renderHTML: (attrs: CitationAttrs) =>
-          attrs.referenceId
-            ? { "data-reference-id": attrs.referenceId }
-            : {},
+          attrs.referenceId ? { "data-reference-id": attrs.referenceId } : {},
       },
       citationKey: {
         default: null,
         parseHTML: (el: HTMLElement) => el.getAttribute("data-citation-key"),
         renderHTML: (attrs: CitationAttrs) =>
-          attrs.citationKey
-            ? { "data-citation-key": attrs.citationKey }
-            : {},
+          attrs.citationKey ? { "data-citation-key": attrs.citationKey } : {},
       },
       label: {
         default: null,

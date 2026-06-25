@@ -4,11 +4,7 @@ import { Button } from "@/components/ui/button"
 import { sectionKeys } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 import type { OutlineNode } from "@/server/sections"
-import {
-  createSection,
-  deleteSection,
-  moveSection,
-} from "@/server/sections"
+import { createSection, deleteSection, moveSection } from "@/server/sections"
 import { useEditorBridge } from "./editor-bridge"
 
 /**
@@ -86,7 +82,7 @@ export function SectionTree({
   }
 
   return (
-    <div className="flex h-[calc(100vh-12rem)] min-h-[480px] flex-col rounded-2xl border bg-card">
+    <div className="flex h-full min-h-0 flex-col rounded-2xl border bg-card">
       <div className="flex items-center justify-between border-b px-3 py-2">
         <span className="text-sm font-medium">Sections</span>
         <Button

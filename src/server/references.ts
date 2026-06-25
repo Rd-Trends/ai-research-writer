@@ -3,8 +3,8 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/db"
 import { projects, references } from "@/db/schema/app"
-import type { CslJson } from "@/lib/csl"
 import { authedMiddleware } from "@/lib/auth-middleware"
+import type { CslJson } from "@/lib/csl"
 import {
   createReference,
   getProjectReferences,

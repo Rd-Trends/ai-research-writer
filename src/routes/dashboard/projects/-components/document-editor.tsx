@@ -254,7 +254,7 @@ function SectionEditor({
 
 function EditorFrame({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-[calc(100vh-12rem)] min-h-[480px] flex-col rounded-2xl border bg-card">
+    <div className="flex h-full min-h-0 flex-col rounded-2xl border bg-card">
       {children}
     </div>
   )

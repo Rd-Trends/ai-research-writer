@@ -20,6 +20,7 @@ import {
   EditorBridgeProvider,
   useEditorBridge,
 } from "./-components/editor-bridge"
+import { ExportMenu } from "./-components/export-menu"
 import { ReferencesPanel } from "./-components/references-panel"
 import { SectionTree } from "./-components/section-tree"
 import { SourcesPanel } from "./-components/sources-panel"
@@ -59,21 +60,23 @@ function ProjectDetailPage() {
   const { data: project } = useSuspenseQuery(projectQueryOptions(projectId))
 
   return (
-    <div className="flex flex-1 flex-col overflow-y-auto">
-      <PageHeader title={project.title} />
-      <div className="flex flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-        <div className="flex items-center gap-3">
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <PageHeader
+        title={project.title}
+        leading={
           <Button
             variant="ghost"
             size="icon"
-            className="size-7"
+            className="size-7 shrink-0"
             render={
               <Link to="/dashboard/projects" aria-label="Back to projects" />
             }
           >
             <ArrowLeft className="size-4" />
           </Button>
-          <div className="flex flex-wrap items-center gap-2">
+        }
+        meta={
+          <>
             <Badge variant="secondary">{project.type}</Badge>
             <Badge variant="outline">{project.groundingMode} grounding</Badge>
             {project.referenceFormat && (
@@ -81,9 +84,13 @@ function ProjectDetailPage() {
                 {project.referenceFormat.toUpperCase()}
               </Badge>
             )}
-          </div>
-        </div>
-
+          </>
+        }
+        actions={
+          <ExportMenu projectId={project.id} projectType={project.type} />
+        }
+      />
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6">
         <EditorBridgeProvider>
           <Workspace project={project} />
         </EditorBridgeProvider>
@@ -110,15 +117,15 @@ function Workspace({ project }: { project: Project }) {
     <div
       className={
         hasTree
-          ? "grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)_minmax(360px,400px)]"
-          : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]"
+          ? "grid min-h-0 flex-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)_minmax(360px,400px)]"
+          : "grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,420px)]"
       }
     >
       {hasTree && <SectionTree projectId={project.id} sections={sections} />}
 
       <DocumentEditor projectId={project.id} />
 
-      <Tabs defaultValue="assistant" className="gap-3">
+      <Tabs defaultValue="assistant" className="flex min-h-0 flex-col gap-3">
         <TabsList className="w-full">
           <TabsTrigger value="assistant" className="flex-1">
             Assistant
@@ -132,17 +139,17 @@ function Workspace({ project }: { project: Project }) {
             </TabsTrigger>
           )}
         </TabsList>
-        <TabsContent value="assistant">
+        <TabsContent value="assistant" className="mt-0 min-h-0 flex-1">
           <ChatPanel
             projectId={project.id}
             groundingMode={project.groundingMode}
           />
         </TabsContent>
-        <TabsContent value="sources">
+        <TabsContent value="sources" className="mt-0 min-h-0 flex-1">
           <SourcesPanel projectId={project.id} />
         </TabsContent>
         {hasReferences && (
-          <TabsContent value="references">
+          <TabsContent value="references" className="mt-0 min-h-0 flex-1">
             <ReferencesPanel projectId={project.id} />
           </TabsContent>
         )}

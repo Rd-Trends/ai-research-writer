@@ -4,10 +4,7 @@ import { z } from "zod"
 import { db } from "@/db"
 import { resources } from "@/db/schema/app"
 import type { InsertCitationOutput } from "@/lib/chat-types"
-import {
-  createReference,
-  getProjectReferences,
-} from "@/server/references-repo"
+import { createReference, getProjectReferences } from "@/server/references-repo"
 
 /**
  * Reference tools (PRD §5.4, §7) connecting the assistant to bibliographic
@@ -75,11 +72,10 @@ export function createReferenceTools(opts: {
         "explicit `csl` patch to set/correct fields (type, title, author, " +
         "issued, container-title, publisher, DOI, URL …). Authors are CSL name " +
         "objects: [{ family, given }] or [{ literal }] for organisations; " +
-        "issued is { \"date-parts\": [[year, month?, day?]] }. Returns the new " +
+        'issued is { "date-parts": [[year, month?, day?]] }. Returns the new ' +
         "referenceId you can pass to insertCitation.",
       inputSchema: z.object({
         resourceId: z
-          .string()
           .uuid()
           .nullable()
           .optional()

@@ -17,9 +17,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-  type CslItemType,
   CSL_ITEM_TYPE_LABELS,
   CSL_ITEM_TYPES,
+  type CslItemType,
   type CslJson,
   parseAuthors,
   REFERENCE_FORMAT_LABELS,
@@ -78,7 +78,7 @@ export function ReferencesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex h-fit flex-col gap-4 rounded-2xl border bg-card p-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">References</h3>
@@ -189,14 +189,17 @@ function AddFromSource({
   const ready = resources.filter((r) => r.status === "ready")
 
   const mutation = useMutation({
-    mutationFn: (id: string) => addReference({ data: { projectId, resourceId: id } }),
+    mutationFn: (id: string) =>
+      addReference({ data: { projectId, resourceId: id } }),
     onSuccess: () => {
       setResourceId("")
       onAdded()
       toast.success("Reference added from source.")
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : "Could not add reference."),
+      toast.error(
+        err instanceof Error ? err.message : "Could not add reference."
+      ),
   })
 
   if (ready.length === 0) {
@@ -262,7 +265,9 @@ function ManualReferenceForm({
       onDone()
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : "Could not add reference."),
+      toast.error(
+        err instanceof Error ? err.message : "Could not add reference."
+      ),
   })
 
   return (

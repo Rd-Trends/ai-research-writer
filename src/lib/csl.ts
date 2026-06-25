@@ -177,12 +177,7 @@ function todayCslDate(): CslDate {
  */
 export function makeCitationKey(csl: CslData): string {
   const first = csl.author?.[0]
-  const namePart = (
-    first?.family ||
-    first?.literal ||
-    csl.title ||
-    "ref"
-  )
+  const namePart = (first?.family || first?.literal || csl.title || "ref")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "")
     .slice(0, 16)

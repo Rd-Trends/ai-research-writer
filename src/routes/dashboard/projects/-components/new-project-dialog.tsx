@@ -164,11 +164,13 @@ export function NewProjectDialog({
                   <SelectValue placeholder="Choose a citation style" />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(REFERENCE_FORMAT_LABELS).map(([value, label]) => (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  ))}
+                  {Object.entries(REFERENCE_FORMAT_LABELS).map(
+                    ([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    )
+                  )}
                 </SelectContent>
               </Select>
               <FieldDescription>

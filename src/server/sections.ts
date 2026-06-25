@@ -136,7 +136,8 @@ export const createSection = createServerFn({ method: "POST" })
             : eq(sections.parentId, parentId)
         )
       )
-    const nextOrder = siblings.reduce((max, s) => Math.max(max, s.order), -1) + 1
+    const nextOrder =
+      siblings.reduce((max, s) => Math.max(max, s.order), -1) + 1
 
     const [section] = await db
       .insert(sections)
@@ -209,8 +210,14 @@ export const moveSection = createServerFn({ method: "POST" })
     const a = siblings[index]
     const b = siblings[swapWith]
     await db.transaction(async (tx) => {
-      await tx.update(sections).set({ order: b.order }).where(eq(sections.id, a.id))
-      await tx.update(sections).set({ order: a.order }).where(eq(sections.id, b.id))
+      await tx
+        .update(sections)
+        .set({ order: b.order })
+        .where(eq(sections.id, a.id))
+      await tx
+        .update(sections)
+        .set({ order: a.order })
+        .where(eq(sections.id, b.id))
     })
     return { success: true }
   })
@@ -233,7 +240,11 @@ export const deleteSection = createServerFn({ method: "POST" })
     while (grew) {
       grew = false
       for (const row of all) {
-        if (row.parentId && toDelete.has(row.parentId) && !toDelete.has(row.id)) {
+        if (
+          row.parentId &&
+          toDelete.has(row.parentId) &&
+          !toDelete.has(row.id)
+        ) {
           toDelete.add(row.id)
           grew = true
         }

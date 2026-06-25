@@ -420,7 +420,11 @@ export const PromptInputActionAddAttachments = ({
   const attachments = usePromptInputAttachments()
 
   const handleSelect = useCallback(
-    (e: Parameters<NonNullable<ComponentProps<typeof DropdownMenuItem>["onSelect"]>>[0]) => {
+    (
+      e: Parameters<
+        NonNullable<ComponentProps<typeof DropdownMenuItem>["onSelect"]>
+      >[0]
+    ) => {
       e.preventDefault()
       attachments.openFileDialog()
     },
@@ -449,7 +453,9 @@ export const PromptInputActionAddScreenshot = ({
 
   const handleSelect = useCallback(
     async (
-      event: Parameters<NonNullable<ComponentProps<typeof DropdownMenuItem>["onSelect"]>>[0]
+      event: Parameters<
+        NonNullable<ComponentProps<typeof DropdownMenuItem>["onSelect"]>
+      >[0]
     ) => {
       onSelect?.(event)
       if (event.defaultPrevented) {

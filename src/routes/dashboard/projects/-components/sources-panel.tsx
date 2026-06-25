@@ -143,7 +143,7 @@ export function SourcesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex h-fit flex-col gap-4 rounded-2xl border bg-card p-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border bg-card p-4">
       <div>
         <h3 className="text-sm font-semibold">Sources</h3>
         <p className="text-xs text-muted-foreground">
