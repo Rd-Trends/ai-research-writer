@@ -1,5 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react"
+import { useState } from "react"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Button } from "@/components/ui/button"
 import { sectionKeys } from "@/lib/queries"
 import { cn } from "@/lib/utils"
@@ -21,6 +23,7 @@ export function SectionTree({
 }) {
   const queryClient = useQueryClient()
   const { activeSectionId, setActiveSectionId } = useEditorBridge()
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: sectionKeys.list(projectId) })
@@ -51,6 +54,8 @@ export function SectionTree({
     },
   })
 
+  const deleteTarget = sections.find((s) => s.id === deleteTargetId)
+
   // Group by parent and order so we can render the tree from the flat list.
   const byParent = new Map<string | null, OutlineNode[]>()
   for (const s of sections) {
@@ -74,7 +79,7 @@ export function SectionTree({
           onAddChild={() => add.mutate({ parentId: node.id })}
           onMoveUp={() => move.mutate({ id: node.id, direction: "up" })}
           onMoveDown={() => move.mutate({ id: node.id, direction: "down" })}
-          onDelete={() => remove.mutate(node.id)}
+          onDeleteRequest={() => setDeleteTargetId(node.id)}
         />
         {renderNodes(node.id, depth + 1)}
       </div>
@@ -82,9 +87,11 @@ export function SectionTree({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-2xl border bg-card">
-      <div className="flex items-center justify-between border-b px-3 py-2">
-        <span className="text-sm font-medium">Sections</span>
+    <div className="flex h-full min-h-0 flex-col bg-card">
+      <div className="flex h-9 shrink-0 items-center justify-between border-b px-3">
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Sections
+        </span>
         <Button
           type="button"
           variant="ghost"
@@ -106,6 +113,20 @@ export function SectionTree({
           renderNodes(null, 0)
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetId(null)
+        }}
+        title="Delete section?"
+        description={`"${deleteTarget?.title || "Untitled section"}" and any subsections will be permanently deleted.`}
+        pending={remove.isPending}
+        pendingLabel="Deleting…"
+        onConfirm={() => {
+          if (deleteTargetId) remove.mutate(deleteTargetId)
+        }}
+      />
     </div>
   )
 }
@@ -120,7 +141,7 @@ function Row({
   onAddChild,
   onMoveUp,
   onMoveDown,
-  onDelete,
+  onDeleteRequest,
 }: {
   node: OutlineNode
   depth: number
@@ -131,7 +152,7 @@ function Row({
   onAddChild: () => void
   onMoveUp: () => void
   onMoveDown: () => void
-  onDelete: () => void
+  onDeleteRequest: () => void
 }) {
   return (
     <div
@@ -162,7 +183,7 @@ function Row({
         >
           <ChevronDown className="size-3.5" />
         </RowAction>
-        <RowAction label="Delete section" onClick={onDelete}>
+        <RowAction label="Delete section" onClick={onDeleteRequest}>
           <Trash2 className="size-3.5 text-destructive" />
         </RowAction>
       </div>
@@ -177,7 +198,7 @@ function RowAction({
   children,
 }: {
   label: string
-  onClick: () => void
+  onClick?: () => void
   disabled?: boolean
   children: React.ReactNode
 }) {

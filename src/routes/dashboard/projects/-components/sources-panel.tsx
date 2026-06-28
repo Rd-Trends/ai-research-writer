@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -66,6 +67,7 @@ const TYPE_ICON = {
 export function SourcesPanel({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient()
   const [url, setUrl] = useState("")
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const { data: resources } = useSuspenseQuery({
@@ -142,8 +144,10 @@ export function SourcesPanel({ projectId }: { projectId: string }) {
     addUrlMutation.mutate(url.trim())
   }
 
+  const deleteTarget = resources.find((r) => r.id === deleteTargetId)
+
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border bg-card p-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-card p-4">
       <div>
         <h3 className="text-sm font-semibold">Sources</h3>
         <p className="text-xs text-muted-foreground">
@@ -247,8 +251,8 @@ export function SourcesPanel({ projectId }: { projectId: string }) {
                       variant="ghost"
                       size="icon"
                       className="size-6"
-                      onClick={() => deleteMutation.mutate(resource.id)}
                       aria-label="Remove source"
+                      onClick={() => setDeleteTargetId(resource.id)}
                     >
                       <Trash2 className="size-3" />
                     </Button>
@@ -264,6 +268,21 @@ export function SourcesPanel({ projectId }: { projectId: string }) {
           })
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetId(null)
+        }}
+        title="Remove source?"
+        description={`"${deleteTarget?.title}" will be removed from this project, along with any chunks indexed from it.`}
+        confirmLabel="Remove"
+        pendingLabel="Removing…"
+        pending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTargetId) deleteMutation.mutate(deleteTargetId)
+        }}
+      />
     </div>
   )
 }

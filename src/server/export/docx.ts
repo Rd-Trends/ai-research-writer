@@ -290,8 +290,7 @@ function htmlToRuns(html: string): TextRun[] {
   const re = /<(\/?)(i|b|em|strong)>|([^<]+)/gi
   let italics = false
   let bold = false
-  let match: RegExpExecArray | null
-  while ((match = re.exec(html))) {
+  for (let match = re.exec(html); match; match = re.exec(html)) {
     const [, closing, tag, text] = match
     if (tag) {
       const on = !closing

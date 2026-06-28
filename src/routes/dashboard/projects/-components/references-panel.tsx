@@ -6,6 +6,7 @@ import {
 import { BookMarked, Plus, Quote, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -43,6 +44,7 @@ export function ReferencesPanel({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient()
   const { editorRef, activeSectionId } = useEditorBridge()
   const [adding, setAdding] = useState(false)
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null)
 
   const { data: bib } = useSuspenseQuery(bibliographyQueryOptions(projectId))
   const { data: resources } = useSuspenseQuery(resourcesQueryOptions(projectId))
@@ -78,7 +80,7 @@ export function ReferencesPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto rounded-2xl border bg-card p-4">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-card p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">References</h3>
@@ -132,12 +134,7 @@ export function ReferencesPanel({ projectId }: { projectId: string }) {
                 <div className="flex items-start gap-2">
                   <BookMarked className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1 space-y-1">
-                    {/** biome-ignore lint/security/noDangerouslySetInnerHtml: citeproc output, not user HTML */}
-                    <p
-                      className="text-sm leading-snug [&_i]:italic"
-                      // citeproc emits trusted formatting (<i>, <b>, links).
-                      dangerouslySetInnerHTML={{ __html: entry.html }}
-                    />
+                    <BibEntryHtml html={entry.html} />
                     {ref && bib.inText[entry.id] && (
                       <span className="inline-block rounded bg-primary/10 px-1 text-[0.7rem] font-medium text-primary">
                         {bib.inText[entry.id]}
@@ -161,7 +158,7 @@ export function ReferencesPanel({ projectId }: { projectId: string }) {
                       className="size-6"
                       title="Remove reference"
                       aria-label="Remove reference"
-                      onClick={() => deleteMutation.mutate(entry.id)}
+                      onClick={() => setDeleteTargetId(entry.id)}
                     >
                       <Trash2 className="size-3" />
                     </Button>
@@ -172,7 +169,32 @@ export function ReferencesPanel({ projectId }: { projectId: string }) {
           })
         )}
       </div>
+
+      <ConfirmDialog
+        open={deleteTargetId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTargetId(null)
+        }}
+        title="Remove reference?"
+        description="This reference and any in-text citations pointing to it will be removed."
+        confirmLabel="Remove"
+        pendingLabel="Removing…"
+        pending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (deleteTargetId) deleteMutation.mutate(deleteTargetId)
+        }}
+      />
     </div>
+  )
+}
+
+function BibEntryHtml({ html }: { html: string }) {
+  return (
+    <p
+      className="text-sm leading-snug [&_i]:italic"
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: citeproc emits trusted formatting (<i>, <b>, links), not user HTML
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   )
 }
 

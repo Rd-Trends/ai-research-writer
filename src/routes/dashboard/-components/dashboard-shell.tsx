@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router"
 import {
   BookOpen,
   FileText,
-  FlaskConical,
   FolderOpen,
   HelpCircle,
   LayoutDashboard,
@@ -51,12 +50,6 @@ const workspaceLinks = [
     label: "Overview",
     icon: LayoutDashboard,
     exact: true,
-  },
-  {
-    to: "/dashboard/playground" as const,
-    label: "Playground",
-    icon: FlaskConical,
-    exact: false,
   },
   {
     to: "/dashboard/projects" as const,

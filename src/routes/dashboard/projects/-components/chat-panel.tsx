@@ -187,7 +187,7 @@ export function ChatPanel({
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-2xl border bg-card">
+    <div className="flex h-full min-h-0 flex-col bg-card">
       <Conversation className="flex-1">
         <ConversationContent>
           {messages.length === 0 ? (
@@ -270,11 +270,12 @@ function ChatMessage({ message }: { message: ChatUIMessage }) {
           </Sources>
         )}
         {message.parts.map((part, i) => {
+          const key = `${message.id}-${i}`
           if (part.type === "text") {
-            return <MessageResponse key={i}>{part.text}</MessageResponse>
+            return <MessageResponse key={key}>{part.text}</MessageResponse>
           }
           if (isToolPart(part.type)) {
-            return <ToolCallView key={i} part={part as ToolUIPart} />
+            return <ToolCallView key={key} part={part as ToolUIPart} />
           }
           return null
         })}
