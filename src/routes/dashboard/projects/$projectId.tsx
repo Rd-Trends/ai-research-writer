@@ -1,6 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ArrowLeft, BookMarked, Library, MessagesSquare } from "lucide-react"
+import {
+  ArrowLeft,
+  BookMarked,
+  Columns2,
+  Library,
+  MessagesSquare,
+  PanelsTopLeft,
+} from "lucide-react"
 import { useEffect, useState } from "react"
 import {
   Group,
@@ -16,6 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import type { Project } from "@/db/schema/app"
+import { useMediaQuery } from "@/hooks/use-mobile"
 import {
   bibliographyQueryOptions,
   messagesQueryOptions,
@@ -36,8 +44,12 @@ import { ExportMenu } from "./-components/export-menu"
 import { ReferencesPanel } from "./-components/references-panel"
 import { SectionTree } from "./-components/section-tree"
 import { SourcesPanel } from "./-components/sources-panel"
+import { DocumentWorkspace } from "./-components/workspace-document"
 
 type DockView = "assistant" | "sources" | "references"
+
+type LayoutMode = "document" | "classic"
+const LAYOUT_KEY = "project-layout-mode"
 
 export const Route = createFileRoute("/dashboard/projects/$projectId")({
   loader: async ({ context, params }) => {
@@ -72,6 +84,26 @@ export const Route = createFileRoute("/dashboard/projects/$projectId")({
 function ProjectDetailPage() {
   const { projectId } = Route.useParams()
   const { data: project } = useSuspenseQuery(projectQueryOptions(projectId))
+  const [layout, setLayout] = useState<LayoutMode>("document")
+
+  // The classic (horizontal resizable) layout is unusable below `lg`: the
+  // panels never stack and the drag handles are untouchable. Force the
+  // document layout there regardless of the saved preference, and hide the
+  // toggle so a user can't get stuck in the broken view on a phone/tablet.
+  const isNarrow = useMediaQuery("(max-width: 1023px)")
+  const effectiveLayout: LayoutMode = isNarrow ? "document" : layout
+
+  // Restore the last-used layout once on the client (SSR-safe default above).
+  useEffect(() => {
+    const saved = window.localStorage.getItem(LAYOUT_KEY)
+    if (saved === "document" || saved === "classic") setLayout(saved)
+  }, [])
+
+  const toggleLayout = () => {
+    const next: LayoutMode = layout === "document" ? "classic" : "document"
+    setLayout(next)
+    window.localStorage.setItem(LAYOUT_KEY, next)
+  }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -82,6 +114,7 @@ function ProjectDetailPage() {
             variant="ghost"
             size="icon"
             className="size-7 shrink-0"
+            nativeButton={false}
             render={
               <Link to="/dashboard/projects" aria-label="Back to projects" />
             }
@@ -101,12 +134,46 @@ function ProjectDetailPage() {
           </>
         }
         actions={
-          <ExportMenu projectId={project.id} projectType={project.type} />
+          <>
+            {!isNarrow && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-7"
+                      aria-label={
+                        layout === "document"
+                          ? "Switch to classic layout"
+                          : "Switch to document layout"
+                      }
+                      onClick={toggleLayout}
+                    />
+                  }
+                >
+                  {layout === "document" ? (
+                    <Columns2 className="size-4" />
+                  ) : (
+                    <PanelsTopLeft className="size-4" />
+                  )}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  {layout === "document" ? "Classic layout" : "Document layout"}
+                </TooltipContent>
+              </Tooltip>
+            )}
+            <ExportMenu projectId={project.id} projectType={project.type} />
+          </>
         }
       />
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4 sm:px-6">
         <EditorBridgeProvider>
-          <Workspace project={project} />
+          {effectiveLayout === "document" ? (
+            <DocumentWorkspace project={project} />
+          ) : (
+            <Workspace project={project} />
+          )}
         </EditorBridgeProvider>
       </div>
     </div>

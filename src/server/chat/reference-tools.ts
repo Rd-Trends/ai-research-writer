@@ -1,22 +1,24 @@
-import { tool } from "ai"
+import { tool, type UIMessageStreamWriter } from "ai"
 import { desc, eq } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/db"
 import { resources } from "@/db/schema/app"
-import type { InsertCitationOutput } from "@/lib/chat-types"
+import type { ChatUIMessage, InsertCitationOutput } from "@/lib/chat-types"
 import { createReference, getProjectReferences } from "@/server/references-repo"
 
 /**
  * Reference tools (PRD §5.4, §7) connecting the assistant to bibliographic
  * management for research projects. `addReference` turns a source into a
  * CSL-JSON reference; `insertCitation` binds an in-text marker to one. Like
- * `editDocument`, `insertCitation` is *applied client-side* — its execute only
- * resolves + echoes the reference, and the chat panel inserts the citation node
- * into the live editor (so we don't manipulate ProseMirror on the server).
+ * `editDocument`, `insertCitation` is *applied client-side* — its execute
+ * resolves the reference, streams it as a transient `data-applyCitation` part
+ * for the client to insert into the live editor (so we don't manipulate
+ * ProseMirror on the server), and echoes it back for the agent loop / chat UI.
  */
 export function createReferenceTools(opts: {
   projectId: string
   activeSectionId: string | null
+  writer: UIMessageStreamWriter<ChatUIMessage>
 }) {
   return {
     listResources: tool({
@@ -136,6 +138,16 @@ export function createReferenceTools(opts: {
             note: "That reference doesn't exist in this project.",
           }
         }
+        opts.writer.write({
+          type: "data-applyCitation",
+          transient: true,
+          data: {
+            referenceId: ref.id,
+            citationKey: ref.citationKey,
+            label: ref.label,
+            sectionId: opts.activeSectionId,
+          },
+        })
         return {
           referenceId: ref.id,
           citationKey: ref.citationKey,

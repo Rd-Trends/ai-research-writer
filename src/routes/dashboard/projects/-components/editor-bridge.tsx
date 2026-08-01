@@ -68,55 +68,130 @@ export function captureEditorContext(
 }
 
 /**
- * Apply an assistant edit op to the live editor as a *tracked suggestion* rather
- * than an in-place mutation (see ai-suggestions.ts). New text is wrapped in an
- * insertion mark and replaced text is wrapped in a deletion mark (kept until the
- * author accepts/rejects), all sharing one `changeId`. `html` is a constrained
- * HTML fragment (see the editDocument tool) parsed against the editor schema.
- * Returns whether it was applied (false when there is no editor mounted).
+ * In-flight state for one streamed `editDocument` op. The assistant's `html`
+ * arrives progressively (AI SDK streams the tool-call input), so we render the
+ * *whole accumulated fragment* on each delta and let ProseMirror diff it — the
+ * pattern the Vercel AI chatbot uses for streaming a document into its editor
+ * (rebuild from the full content, replace the region in one transaction). PM's
+ * view then patches only the changed tail, so completed text doesn't flicker and
+ * formatting (headings, bold, lists) renders live instead of as plain text.
+ *  - `insertStart` is the fixed doc position where the streamed insertion begins
+ *    (just past any struck-out replaced content); it never moves.
+ *  - `insertedLen` is the current size of the rendered region
+ *    `[insertStart, insertStart + insertedLen]`, replaced wholesale each delta.
+ * All inserted text shares one `changeId` so it reviews/accepts as one change.
+ * Positions are tracked as integers because every mutation between deltas is
+ * ours (we don't expect the user to type into a section the AI is writing).
  */
-export function applyEditToEditor(
+export type StreamingEdit = {
+  op: EditDocumentOp
+  changeId: string
+  insertStart: number
+  insertedLen: number
+}
+
+/**
+ * Open a streamed assistant edit: mark any replaced content for deletion (kept
+ * visible/struck for review) and return the cursor for where the rewrite will be
+ * appended. Returns null when there is no editor mounted. Feed deltas to
+ * `pushStreamingEditHtml` and close with `finishStreamingEdit`.
+ */
+export function beginStreamingEdit(
   editor: Editor | null,
-  op: EditDocumentOp,
-  html: string
-): boolean {
-  if (!editor) return false
+  op: EditDocumentOp
+): StreamingEdit | null {
+  if (!editor) return null
   const changeId = nanoid()
+  let insertStart: number
 
   switch (op) {
-    case "insertAtEnd": {
-      const at = editor.state.doc.content.size
-      return insertAsSuggestion(editor, html, at, changeId, op)
-    }
-
+    case "insertAtEnd":
+      insertStart = editor.state.doc.content.size
+      break
     case "replaceDocument": {
+      // Mark the whole existing document for deletion, then append the rewrite.
       const docEnd = editor.state.doc.content.size
-      // Mark the whole existing document for deletion, then append the rewrite
-      // as an insertion. The old text stays visible (struck-through) for review.
       editor
         .chain()
         .focus()
         .markAiDeletion({ from: 0, to: docEnd }, changeId, op)
         .run()
-      const at = editor.state.doc.content.size
-      return insertAsSuggestion(editor, html, at, changeId, op)
+      insertStart = editor.state.doc.content.size
+      break
     }
-
     case "replaceSelection": {
       const { from, to, empty } = editor.state.selection
       if (empty) {
-        // Nothing selected — a pure insertion at the cursor.
-        return insertAsSuggestion(editor, html, from, changeId, op)
+        insertStart = from
+      } else {
+        // Mark the selection for deletion, insert the replacement right after it.
+        editor.chain().focus().markAiDeletion({ from, to }, changeId, op).run()
+        insertStart = to
       }
-      // Mark the selection for deletion, then insert the replacement right after
-      // it so the diff reads old → new.
-      editor.chain().focus().markAiDeletion({ from, to }, changeId, op).run()
-      return insertAsSuggestion(editor, html, to, changeId, op)
+      break
     }
-
     default:
-      return false
+      return null
   }
+
+  return { op, changeId, insertStart, insertedLen: 0 }
+}
+
+/**
+ * Render the current accumulated `html` for a streamed edit. The full fragment
+ * is re-parsed and the previously-rendered region replaced in one transaction,
+ * then re-marked as a single tracked insertion. Re-parsing each delta is what
+ * makes formatting appear live — the editor's HTML parser closes a truncated
+ * trailing tag (`<p>hal` → `<p>hal</p>`) leniently, so partial HTML is safe — and
+ * the single replace lets ProseMirror diff old↔new and patch only the growing
+ * tail (no flicker on settled text). Mutates `edit` in place.
+ */
+export function pushStreamingEditHtml(
+  editor: Editor | null,
+  edit: StreamingEdit,
+  html: string
+): void {
+  if (!editor) return
+  const { insertStart, insertedLen } = edit
+  const before = editor.state.doc.content.size
+
+  // Replace the whole rendered region (or insert at the cursor on the first
+  // delta) with the full accumulated HTML. insertContentAt parses the fragment
+  // through the editor schema, so blocks/marks render structurally.
+  const target =
+    insertedLen > 0
+      ? { from: insertStart, to: insertStart + insertedLen }
+      : insertStart
+  editor.chain().insertContentAt(target, html).run()
+
+  // New region size: we removed the old region (insertedLen) and added content,
+  // so the rendered length is the net doc-size change plus what we replaced.
+  const newLen = editor.state.doc.content.size - before + insertedLen
+  if (newLen > 0) {
+    editor
+      .chain()
+      .markAiInsertion(
+        { from: insertStart, to: insertStart + newLen },
+        edit.changeId,
+        edit.op
+      )
+      .run()
+  }
+  edit.insertedLen = Math.max(0, newLen)
+}
+
+/** Close a streamed edit: drop the cursor just past the inserted suggestion so
+ * the user isn't left inside it. Call after the final `pushStreamingEditHtml`. */
+export function finishStreamingEdit(
+  editor: Editor | null,
+  edit: StreamingEdit
+): void {
+  if (!editor) return
+  editor
+    .chain()
+    .focus()
+    .setTextSelection(edit.insertStart + edit.insertedLen)
+    .run()
 }
 
 /**
@@ -131,29 +206,4 @@ export function insertCitationIntoEditor(
 ): boolean {
   if (!editor || !attrs.referenceId) return false
   return editor.chain().focus().insertCitation(attrs).run()
-}
-
-/**
- * Insert `html` at `pos` and wrap exactly the inserted span in an insertion
- * mark. We measure the doc size before/after so the marked range is precise
- * regardless of how many block nodes the fragment expands into.
- */
-function insertAsSuggestion(
-  editor: Editor,
-  html: string,
-  pos: number,
-  changeId: string,
-  op: EditDocumentOp
-): boolean {
-  const sizeBefore = editor.state.doc.content.size
-  editor.chain().focus().insertContentAt(pos, html).run()
-  const delta = editor.state.doc.content.size - sizeBefore
-  if (delta <= 0) return false
-  editor
-    .chain()
-    .markAiInsertion({ from: pos, to: pos + delta }, changeId, op)
-    // Drop the cursor after the suggestion so the user isn't left inside it.
-    .setTextSelection(pos + delta)
-    .run()
-  return true
 }

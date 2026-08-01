@@ -418,7 +418,9 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
   if (!editor) return <div className="h-9 border-b" />
   return (
-    <div className="flex flex-wrap items-center gap-0.5 border-b px-2 py-1">
+    // Single row that scrolls horizontally when it can't fit, rather than
+    // wrapping into several rows and eating the writing surface on mobile.
+    <div className="flex items-center gap-0.5 overflow-x-auto border-b px-2 py-1 [scrollbar-width:thin]">
       <ToolbarButton
         onClick={() => editor.chain().focus().undo().run()}
         disabled={!editor.can().undo()}
@@ -592,7 +594,7 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 }
 
 function ToolbarSep() {
-  return <Separator orientation="vertical" className="mx-1 h-5" />
+  return <Separator orientation="vertical" className="mx-1 h-5 shrink-0" />
 }
 
 function ToolbarButton({
@@ -613,7 +615,10 @@ function ToolbarButton({
       type="button"
       variant="ghost"
       size="icon"
-      className={cn("size-7", active && "bg-accent text-accent-foreground")}
+      className={cn(
+        "size-7 shrink-0",
+        active && "bg-accent text-accent-foreground"
+      )}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}

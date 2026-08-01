@@ -22,14 +22,16 @@ export function PageHeader({ title, leading, meta, actions }: PageHeaderProps) {
       <SidebarTrigger className="size-7 shrink-0" />
       <Separator orientation="vertical" className="h-4" />
       {leading}
-      <span className="truncate text-sm font-medium">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+        {title}
+      </span>
+      {/* Badges are supplementary (also shown in the status bar) — hide them on
+          small screens so the fixed-height header never wraps and clips. */}
       {meta && (
-        <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div>
+        <div className="hidden shrink-0 items-center gap-2 sm:flex">{meta}</div>
       )}
       {actions && (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {actions}
-        </div>
+        <div className="flex shrink-0 items-center gap-2">{actions}</div>
       )}
     </header>
   )

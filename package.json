@@ -7,7 +7,7 @@
     "dev:worker": "tsx watch src/worker/index.ts",
     "worker": "tsx src/worker/index.ts",
     "build": "vite build",
-    "preview": "vite preview -port 3000",
+    "preview": "vite preview --port 3000",
     "test": "vitest run",
     "lint": "biome lint --write .",
     "format": "biome format --write .",

@@ -169,7 +169,9 @@ function Row({
       >
         {node.title || "Untitled section"}
       </button>
-      <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+      {/* Reveal on hover for desktop, but keep visible on touch (no hover) so
+          sections stay editable on a phone/tablet. */}
+      <div className="flex items-center opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
         <RowAction label="Add subsection" onClick={onAddChild}>
           <Plus className="size-3.5" />
         </RowAction>
@@ -207,7 +209,7 @@ function RowAction({
       type="button"
       variant="ghost"
       size="icon"
-      className="size-6"
+      className="size-7 shrink-0"
       aria-label={label}
       title={label}
       disabled={disabled}

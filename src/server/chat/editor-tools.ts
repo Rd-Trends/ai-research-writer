@@ -1,9 +1,14 @@
-import { tool } from "ai"
+import { tool, type UIMessageStreamWriter } from "ai"
 import { asc, eq } from "drizzle-orm"
+import { nanoid } from "nanoid"
 import { z } from "zod"
 import { db } from "@/db"
 import { sections } from "@/db/schema/app"
-import type { EditDocumentOutput, EditorContext } from "@/lib/chat-types"
+import type {
+  ChatUIMessage,
+  EditDocumentOutput,
+  EditorContext,
+} from "@/lib/chat-types"
 import { sectionToText } from "@/server/chat/section-text"
 import type { SectionContent } from "@/server/sections"
 
@@ -12,9 +17,12 @@ import type { SectionContent } from "@/server/sections"
  * read tools (`readOutline` / `readSection`) give the agent context from the
  * live editor and the project's section tree; `editDocument` writes back.
  *
- * Edits are *applied client-side* to the live TipTap editor — `editDocument`'s
- * execute only echoes the op (so the server-side agent loop can continue in one
- * request); the chat panel applies the echoed op to the active section.
+ * Edits are *applied client-side* to the live TipTap editor. The model authors
+ * the full `html` as `editDocument`'s input (keeping grounding/citations on the
+ * main agent), and `execute` re-streams it as transient `data-editStream` parts
+ * which the chat panel applies once, in order, as a tracked suggestion — the
+ * same client-applied pattern as `insertCitation`/`data-applyCitation`. The
+ * server never touches ProseMirror; the live editor is the source of truth.
  *
  * `readSection` for the active section prefers `editorContext` — the live
  * editor snapshot sent with the turn — so the agent sees unsaved edits and the
@@ -24,6 +32,7 @@ export function createEditorTools(opts: {
   projectId: string
   activeSectionId: string | null
   editorContext: EditorContext | null
+  writer: UIMessageStreamWriter<ChatUIMessage>
 }) {
   return {
     readOutline: tool({
@@ -120,10 +129,11 @@ export function createEditorTools(opts: {
           .min(1)
           .describe("A constrained HTML fragment to apply."),
       }),
-      // No real mutation here: the live editor is the source of truth and lives
-      // on the client. We echo the op so the agent loop continues and the client
-      // can apply it from the streamed tool part.
-      execute: async ({ op }): Promise<EditDocumentOutput> => {
+      // The live editor is the source of truth and lives on the client. We
+      // re-stream the authored `html` as transient `data-editStream` parts so it
+      // fills into the editor as a tracked suggestion (applied client-side in
+      // onData), then echo the op so the agent loop continues.
+      execute: async ({ op, html }): Promise<EditDocumentOutput> => {
         if (!opts.activeSectionId) {
           return {
             op,
@@ -131,10 +141,52 @@ export function createEditorTools(opts: {
             note: "No section is open, so the edit could not be applied.",
           }
         }
+        await streamEditToClient(opts.writer, op, html)
         return { op, applied: true }
       },
     }),
   }
+}
+
+/**
+ * Re-stream an authored HTML fragment to the client as transient
+ * `data-editStream` parts (start → deltas → end), chunked word-by-word with a
+ * small delay so it reveals smoothly in the editor (mirrors the AI SDK
+ * `smoothStream` cadence). The client accumulates the deltas and re-renders the
+ * tracked suggestion; see `pushStreamingEditHtml`.
+ */
+async function streamEditToClient(
+  writer: UIMessageStreamWriter<ChatUIMessage>,
+  op: EditDocumentOutput["op"],
+  html: string
+): Promise<void> {
+  const changeId = nanoid()
+  writer.write({
+    type: "data-editStream",
+    transient: true,
+    data: { changeId, op, phase: "start", html: "" },
+  })
+  // Word-sized chunks (each word plus its trailing whitespace). Splitting mid-tag
+  // is harmless: the client re-parses the full accumulated HTML each delta and
+  // the parser closes any truncated trailing tag leniently.
+  const chunks = html.match(/\S+\s*/g) ?? [html]
+  for (const chunk of chunks) {
+    writer.write({
+      type: "data-editStream",
+      transient: true,
+      data: { changeId, op, phase: "delta", html: chunk },
+    })
+    await delay(12)
+  }
+  writer.write({
+    type: "data-editStream",
+    transient: true,
+    data: { changeId, op, phase: "end", html: "" },
+  })
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function renderOutline(

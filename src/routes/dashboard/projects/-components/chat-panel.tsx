@@ -2,7 +2,7 @@ import { useChat } from "@ai-sdk/react"
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { DefaultChatTransport, type ToolUIPart } from "ai"
 import { BookIcon, MessagesSquare, PencilLine, Quote } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import {
   Conversation,
   ConversationContent,
@@ -62,9 +62,12 @@ import {
 } from "@/lib/queries"
 import type { SectionDetail } from "@/server/sections"
 import {
-  applyEditToEditor,
+  beginStreamingEdit,
   captureEditorContext,
+  finishStreamingEdit,
   insertCitationIntoEditor,
+  pushStreamingEditHtml,
+  type StreamingEdit,
   useEditorBridge,
 } from "./editor-bridge"
 
@@ -103,10 +106,49 @@ export function ChatPanel({
     [projectId]
   )
 
+  // In-flight `editDocument` streams, keyed by the server's changeId. Each holds
+  // its open StreamingEdit and the HTML accumulated from the deltas so far.
+  const editStreams = useRef<
+    Map<string, { edit: StreamingEdit; html: string }>
+  >(new Map())
+
   const { messages, sendMessage, status, error } = useChat<ChatUIMessage>({
     id: projectId,
     messages: initialMessages,
     transport,
+    // Editor mutations arrive as transient data parts (AI SDK "Streaming Custom
+    // Data") and are applied here once, in order — never persisted, so they
+    // don't replay on reload (the resulting suggestion is saved in the document).
+    onData: (dataPart) => {
+      const editor = editorRef.current
+      if (!editor) return
+
+      if (dataPart.type === "data-applyCitation") {
+        const { referenceId, citationKey, label } = dataPart.data
+        insertCitationIntoEditor(editor, { referenceId, citationKey, label })
+        return
+      }
+
+      // editDocument streams as start → deltas → end (see streamEditToClient).
+      if (dataPart.type === "data-editStream") {
+        const { changeId, op, phase, html } = dataPart.data
+        const streams = editStreams.current
+        if (phase === "start") {
+          const edit = beginStreamingEdit(editor, op)
+          if (edit) streams.set(changeId, { edit, html: "" })
+        } else if (phase === "delta") {
+          const entry = streams.get(changeId)
+          if (!entry) return
+          entry.html += html
+          pushStreamingEditHtml(editor, entry.edit, entry.html)
+        } else {
+          const entry = streams.get(changeId)
+          if (!entry) return
+          finishStreamingEdit(editor, entry.edit)
+          streams.delete(changeId)
+        }
+      }
+    },
     // Persisted server-side; mark the cache stale so a later load refetches.
     // References may have changed too (the assistant's addReference tool), so
     // refresh the References panel + bibliography preview.
@@ -115,45 +157,6 @@ export function ChatPanel({
       queryClient.invalidateQueries({ queryKey: referenceKeys.all })
     },
   })
-
-  // Apply the assistant's document-mutating tool calls (`editDocument`,
-  // `insertCitation`) to the live editor. We seed the applied-set with
-  // historical calls on first run so reloading a thread doesn't replay
-  // mutations already baked into the saved document.
-  const appliedEdits = useRef<Set<string>>(new Set())
-  const seeded = useRef(false)
-  useEffect(() => {
-    for (const message of messages) {
-      if (message.role !== "assistant") continue
-      for (const part of message.parts) {
-        const isEdit = part.type === "tool-editDocument"
-        const isCite = part.type === "tool-insertCitation"
-        if (!isEdit && !isCite) continue
-        const toolPart = part as ToolUIPart
-        if (toolPart.state !== "output-available") continue
-        if (appliedEdits.current.has(toolPart.toolCallId)) continue
-        appliedEdits.current.add(toolPart.toolCallId)
-        if (!seeded.current) continue // historical call — mark, don't replay
-        if (isEdit) {
-          const input = toolPart.input as EditDocumentInput | undefined
-          if (input?.html) {
-            applyEditToEditor(editorRef.current, input.op, input.html)
-          }
-        } else {
-          // Citation: the resolved key/label come from the tool's output.
-          const out = toolPart.output as InsertCitationOutput | undefined
-          if (out?.applied && out.referenceId) {
-            insertCitationIntoEditor(editorRef.current, {
-              referenceId: out.referenceId,
-              citationKey: out.citationKey,
-              label: out.label,
-            })
-          }
-        }
-      }
-    }
-    seeded.current = true
-  }, [messages, editorRef])
 
   const busy = status === "submitted" || status === "streaming"
 

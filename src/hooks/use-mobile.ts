@@ -17,3 +17,22 @@ export function useIsMobile() {
 
   return !!isMobile
 }
+
+/**
+ * Subscribe to an arbitrary media query. Returns `false` on the server and on
+ * the first client render (so SSR output is stable), then reflects the real
+ * match once mounted and stays in sync on resize/rotate.
+ */
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = React.useState<boolean | undefined>(undefined)
+
+  React.useEffect(() => {
+    const mql = window.matchMedia(query)
+    const onChange = () => setMatches(mql.matches)
+    mql.addEventListener("change", onChange)
+    setMatches(mql.matches)
+    return () => mql.removeEventListener("change", onChange)
+  }, [query])
+
+  return !!matches
+}

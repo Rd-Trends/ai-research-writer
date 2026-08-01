@@ -101,8 +101,44 @@ export type SourceData = {
   snippet: string
 }
 
+/**
+ * Transient `data-applyCitation` part the server streams to insert a citation
+ * node into the live editor (AI SDK "Streaming Custom Data"). Transient because
+ * the editor content is the persisted artifact, so the instruction must not live
+ * in message history and re-apply on reload.
+ */
+export type ApplyCitationData = {
+  referenceId: string
+  citationKey: string
+  label: string
+  sectionId: string
+}
+
+/**
+ * Transient `data-editStream` part the server streams to apply an `editDocument`
+ * op to the live editor (same client-applied pattern as `data-applyCitation`,
+ * modelled on the Vercel AI artifact streaming flow). The model authors the full
+ * `html` as the tool input — keeping grounding/citations on the main agent — and
+ * `execute` re-streams it here in small chunks so it fills into the editor as a
+ * tracked suggestion. The client applies each part once, in order:
+ *  - `start` opens the edit (marks any replaced content for deletion),
+ *  - `delta` appends `html` and re-renders the growing suggestion,
+ *  - `end` finalises it.
+ * Transient because the suggestion serializes into the saved document, so it must
+ * not live in message history and re-apply on reload.
+ */
+export type EditStreamData = {
+  changeId: string
+  op: EditDocumentOp
+  phase: "start" | "delta" | "end"
+  /** Incremental HTML chunk to append (only meaningful on `delta`). */
+  html: string
+}
+
 export type ChatDataParts = {
   source: SourceData
+  applyCitation: ApplyCitationData
+  editStream: EditStreamData
 }
 
 export type ChatMetadata = {

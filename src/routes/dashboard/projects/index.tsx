@@ -126,11 +126,11 @@ function ProjectsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="relative z-10 size-7 opacity-0 transition-opacity group-hover:opacity-100"
+                        className="relative z-10 size-8 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                         aria-label="Delete project"
                         onClick={() => setDeleteTargetId(project.id)}
                       >
-                        <Trash2 className="size-3.5" />
+                        <Trash2 className="size-4" />
                       </Button>
                     </div>
                     <CardTitle className="line-clamp-2">

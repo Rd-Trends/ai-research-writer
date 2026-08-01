@@ -4,6 +4,7 @@ import {
   createUIMessageStream,
   createUIMessageStreamResponse,
   type ModelMessage,
+  smoothStream,
   stepCountIs,
   streamText,
 } from "ai"
@@ -84,6 +85,10 @@ export const Route = createFileRoute("/api/chat")({
             const result = streamText({
               model: chatModel,
               system,
+              // Word-chunk the assistant's prose so it streams smoothly into the
+              // chat (the editor edit streams as tool-call input, which this
+              // doesn't touch — that's smoothed client-side on re-render).
+              experimental_transform: smoothStream({ chunking: "word" }),
               messages: await toModelMessages(allMessages),
               tools: {
                 searchResources: createSearchResourcesTool({
@@ -101,6 +106,7 @@ export const Route = createFileRoute("/api/chat")({
                     projectId,
                     activeSectionId,
                     editorContext,
+                    writer,
                   })
                   return isEditingMode(mode)
                     ? { ...readTools, editDocument }
@@ -116,6 +122,7 @@ export const Route = createFileRoute("/api/chat")({
                   const { insertCitation, ...refTools } = createReferenceTools({
                     projectId,
                     activeSectionId,
+                    writer,
                   })
                   return isEditingMode(mode)
                     ? { ...refTools, insertCitation }
